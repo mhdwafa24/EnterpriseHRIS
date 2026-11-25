@@ -1,0 +1,1015 @@
+@page
+@model EnterpriseHRIS.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Panel Super Admin & RBAC";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                    Administrator
+                </span>
+                <span class="text-xs font-medium text-slate-500">RBAC & Governance</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Panel Super Admin & RBAC Governance</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Kelola akun pengguna, hak akses role berjenjang, jejak audit, delegasi wewenang, dan kesehatan sistem database.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white/80 border border-white text-xs font-bold text-slate-700 shadow-soft-card">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                @Model.DatabaseFileStatus
+            </span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl text-xs md:text-sm font-semibold flex items-center justify-between @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200") shadow-sm">
+            <div class="flex items-center gap-2">
+                <span>@(Model.AlertSuccess ? "✅" : "⚠️")</span>
+                <span>@Model.AlertMessage</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-xs font-bold underline ml-4 hover:opacity-80">Tutup</button>
+        </div>
+    }
+
+    <!-- Stat Metric Cards (Crestio 4-Pillar Grid) -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Pengguna</span>
+            <div class="text-2xl md:text-3xl font-black text-navy-800 mt-2">@Model.TotalUsers</div>
+            <span class="text-xs text-slate-500 mt-1">Akun Terdaftar</span>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Akun Aktif</span>
+            <div class="text-2xl md:text-3xl font-black text-emerald-600 mt-2">@Model.ActiveUsers</div>
+            <span class="text-xs text-slate-500 mt-1">Status Login Aktif</span>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Karyawan</span>
+            <div class="text-2xl md:text-3xl font-black text-brand-blue mt-2">@Model.TotalEmployees</div>
+            <span class="text-xs text-slate-500 mt-1">Master Data Karyawan</span>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Role Terdaftar</span>
+            <div class="text-2xl md:text-3xl font-black text-purple-600 mt-2">@Model.Roles.Count</div>
+            <span class="text-xs text-slate-500 mt-1">Struktur Hak Akses RBAC</span>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs for Admin Modules -->
+    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-3 overflow-x-auto scrollbar-none">
+        <button onclick="switchTab('users')" id="tab-btn-users" class="px-4 py-2 rounded-full text-xs font-bold bg-navy-800 text-white shadow-soft-pill transition whitespace-nowrap">
+            👥 Manajemen Pengguna
+        </button>
+        <button onclick="switchTab('roles')" id="tab-btn-roles" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition whitespace-nowrap">
+            🛡️ Role & Hak Akses
+        </button>
+        <button onclick="switchTab('audit')" id="tab-btn-audit" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition whitespace-nowrap">
+            📜 Jejak Audit Sistem
+        </button>
+        <button onclick="switchTab('delegations')" id="tab-btn-delegations" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition whitespace-nowrap">
+            🤝 Delegasi Wewenang
+        </button>
+        <button onclick="switchTab('qa')" id="tab-btn-qa" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition flex items-center gap-1.5 whitespace-nowrap">
+            <span>🧪 Uji Kepatuhan Sistem (QA Suite)</span>
+            @if (Model.HasRunQa)
+            {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white">
+                    @Model.QaTestResults.Count(t => t.Passed)/@Model.QaTestResults.Count Lolos
+                </span>
+            }
+        </button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: USER MANAGEMENT (CRUD PENGGUNA)     -->
+    <!-- ========================================== -->
+    <div id="tab-content-users" class="flex flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            
+            <!-- Table Header & Action -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Daftar Akun Pengguna & Otorisasi Sistem</h3>
+                    <p class="text-xs text-slate-500">Kelola master akun, tautan data karyawan, status aktifasi, dan reset kredensial sandi.</p>
+                </div>
+                <button type="button" onclick="openCreateUserModal()" 
+                        class="px-4 py-2.5 rounded-2xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill flex items-center gap-2 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                    <span>+ Tambah Pengguna Baru</span>
+                </button>
+            </div>
+
+            <!-- Search & Filter Controls -->
+            <form method="get" class="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 mb-4">
+                <input type="hidden" name="activeTab" value="users" />
+                <div class="relative flex-1 min-w-[200px]">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </span>
+                    <input type="text" name="searchUser" value="@Model.SearchUser" placeholder="Cari nama, username, email..." 
+                           class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue/30" />
+                </div>
+                <select name="roleFilter" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none">
+                    <option value="">Semua Role</option>
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.Id" selected="@(Model.RoleFilter == r.Id.ToString())">@r.Name</option>
+                    }
+                </select>
+                <select name="statusFilter" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none">
+                    <option value="">Semua Status</option>
+                    <option value="active" selected="@(Model.StatusFilter == "active")">Aktif Saja</option>
+                    <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Nonaktif Saja</option>
+                </select>
+                <button type="submit" class="px-4 py-1.5 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition">
+                    Cari / Filter
+                </button>
+                @if (!string.IsNullOrEmpty(Model.SearchUser) || !string.IsNullOrEmpty(Model.RoleFilter) || !string.IsNullOrEmpty(Model.StatusFilter))
+                {
+                    <a href="/Admin?activeTab=users" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">
+                        Reset
+                    </a>
+                }
+            </form>
+
+            <!-- Table of Users -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Username & Email</th>
+                            <th class="py-3 px-3">Karyawan Terhubung</th>
+                            <th class="py-3 px-3">Role Akses</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3">Login Terakhir</th>
+                            <th class="py-3 px-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @if (Model.Users.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-slate-400">
+                                    Tidak ada data pengguna yang cocok dengan kriteria pencarian.
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var user in Model.Users)
+                        {
+                            var currentRole = user.UserRoles.FirstOrDefault()?.Role;
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3">
+                                    <div class="font-bold text-navy-800 text-sm">@user.Username</div>
+                                    <div class="text-[11px] text-slate-400">@user.Email</div>
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if (user.Employee != null)
+                                    {
+                                        <div class="font-semibold text-slate-800">@user.Employee.FullName</div>
+                                        <div class="text-[11px] text-slate-400">@user.Employee.Nik • @(user.Employee.Department?.Name ?? "-")</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-slate-400 italic">Sistem Administrator (Tanpa NIK)</span>
+                                    }
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-brand-blue border border-blue-200">
+                                        @(currentRole?.Name ?? "Belum Ditentukan")
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if (user.IsActive)
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Dinonaktifkan
+                                        </span>
+                                    }
+                                </td>
+                                <td class="py-3 px-3 text-[11px] text-slate-500">
+                                    @(user.LastLoginAt.HasValue ? user.LastLoginAt.Value.ToString("dd MMM yyyy HH:mm") : "Belum pernah login")
+                                </td>
+                                <td class="py-3 px-3 text-right">
+                                    <div class="flex items-center justify-end gap-1.5">
+                                        
+                                        <!-- Detail Button -->
+                                        <button type="button" title="Lihat Detail Pengguna" 
+                                                onclick="openDetailUserModal('@user.Id', '@user.Username', '@user.Email', '@(user.Employee?.FullName ?? "-")', '@(user.Employee?.Nik ?? "-")', '@(user.Employee?.Department?.Name ?? "-")', '@(user.Employee?.Position?.Title ?? "-")', '@(currentRole?.Name ?? "-")', '@user.IsActive', '@(user.LastLoginAt.HasValue ? user.LastLoginAt.Value.ToString("dd MMM yyyy HH:mm") : "-")', '@user.CreatedAt.ToString("dd MMM yyyy")')"
+                                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-brand-blue hover:text-white text-slate-600 flex items-center justify-center transition">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                        </button>
+
+                                        <!-- Edit Button -->
+                                        <button type="button" title="Edit Pengguna" 
+                                                onclick="openEditUserModal('@user.Id', '@user.Username', '@user.Email', '@(user.EmployeeId?.ToString() ?? "")', '@(currentRole?.Id.ToString() ?? "")', @(user.IsActive ? "true" : "false"))"
+                                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-amber-500 hover:text-white text-slate-600 flex items-center justify-center transition">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                        </button>
+
+                                        <!-- Toggle Status -->
+                                        <form method="post" asp-page-handler="ToggleUserActive" onsubmit="return confirm('Ubah status aktif akun ini?')">
+                                            <input type="hidden" name="userId" value="@user.Id" />
+                                            <button type="submit" title="@(user.IsActive ? "Nonaktifkan Akun" : "Aktifkan Akun")" 
+                                                    class="text-[11px] font-bold px-2 py-1 rounded-lg @(user.IsActive ? "bg-amber-50 text-amber-700 hover:bg-amber-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100") transition">
+                                                @(user.IsActive ? "Nonaktifkan" : "Aktifkan")
+                                            </button>
+                                        </form>
+
+                                        <!-- Reset Password -->
+                                        <form method="post" asp-page-handler="ResetPassword" onsubmit="return confirm('Reset sandi akun ini ke default: password123?')">
+                                            <input type="hidden" name="userId" value="@user.Id" />
+                                            <button type="submit" title="Reset Sandi ke 'password123'" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                                                Reset
+                                            </button>
+                                        </form>
+
+                                        <!-- Delete Button -->
+                                        <button type="button" title="Hapus Akun Pengguna" 
+                                                onclick="openDeleteUserModal('@user.Id', '@user.Username')"
+                                                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 flex items-center justify-center transition">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: ROLES & PERMISSIONS (CRUD ROLE)     -->
+    <!-- ========================================== -->
+    <div id="tab-content-roles" class="hidden flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Manajemen Role & Hak Akses Berjenjang (RBAC)</h3>
+                    <p class="text-xs text-slate-500">Definisikan hierarki wewenang persetujuan, isolasi data finansial/medis, dan hak akses menu.</p>
+                </div>
+                <button type="button" onclick="openCreateRoleModal()" 
+                        class="px-4 py-2.5 rounded-2xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill flex items-center gap-2 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                    <span>+ Tambah Role Baru</span>
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Nama Role</th>
+                            <th class="py-3 px-3">Tipe Sistem</th>
+                            <th class="py-3 px-3">Level Hierarki</th>
+                            <th class="py-3 px-3">Deskripsi Kewenangan</th>
+                            <th class="py-3 px-3">Pengguna Aktif</th>
+                            <th class="py-3 px-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var role in Model.Roles)
+                        {
+                            int assignedCount = Model.RoleUserCounts.ContainsKey(role.Id) ? Model.RoleUserCounts[role.Id] : 0;
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3">
+                                    <div class="font-bold text-navy-800 text-sm">@role.Name</div>
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700">
+                                        @role.RoleType
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Level @role.HierarchyLevel
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 text-slate-600 max-w-xs">
+                                    @role.Description
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        @assignedCount Akun
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 text-right">
+                                    <div class="flex items-center justify-end gap-1.5">
+                                        <button type="button" title="Edit Role" 
+                                                onclick="openEditRoleModal('@role.Id', '@role.Name', @role.HierarchyLevel, '@role.Description')"
+                                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-amber-500 hover:text-white text-slate-600 flex items-center justify-center transition">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                        </button>
+
+                                        <button type="button" title="Hapus Role" 
+                                                onclick="openDeleteRoleModal('@role.Id', '@role.Name', @assignedCount)"
+                                                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 flex items-center justify-center transition">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: AUDIT LOG (JEJAK AUDIT SISTEM)      -->
+    <!-- ========================================== -->
+    <div id="tab-content-audit" class="hidden flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Jejak Audit Sistem (Security & Compliance Log)</h3>
+                    <p class="text-xs text-slate-500">Catatan transaksi dan tindakan administratif yang tidak dapat dimanipulasi.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="/Admin?activeTab=audit" class="text-xs px-3 py-1.5 rounded-full @(string.IsNullOrEmpty(Model.SelectedModule) ? "bg-navy-800 text-white font-bold" : "bg-slate-100 text-slate-600 hover:bg-slate-200")">Semua Modul</a>
+                    <a href="/Admin?activeTab=audit&moduleFilter=Security" class="text-xs px-3 py-1.5 rounded-full @(Model.SelectedModule == "Security" ? "bg-navy-800 text-white font-bold" : "bg-slate-100 text-slate-600 hover:bg-slate-200")">Security</a>
+                    <a href="/Admin?activeTab=audit&moduleFilter=Auth" class="text-xs px-3 py-1.5 rounded-full @(Model.SelectedModule == "Auth" ? "bg-navy-800 text-white font-bold" : "bg-slate-100 text-slate-600 hover:bg-slate-200")">Auth</a>
+                    <a href="/Admin?activeTab=audit&moduleFilter=Payroll" class="text-xs px-3 py-1.5 rounded-full @(Model.SelectedModule == "Payroll" ? "bg-navy-800 text-white font-bold" : "bg-slate-100 text-slate-600 hover:bg-slate-200")">Payroll</a>
+                    <a href="/Admin?activeTab=audit&moduleFilter=Workflow" class="text-xs px-3 py-1.5 rounded-full @(Model.SelectedModule == "Workflow" ? "bg-navy-800 text-white font-bold" : "bg-slate-100 text-slate-600 hover:bg-slate-200")">Workflow</a>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Waktu (UTC+7)</th>
+                            <th class="py-3 px-3">Pengguna</th>
+                            <th class="py-3 px-3">Modul</th>
+                            <th class="py-3 px-3">Aksi</th>
+                            <th class="py-3 px-3">Entitas</th>
+                            <th class="py-3 px-3">Deskripsi Audit</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var log in Model.AuditLogs)
+                        {
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">
+                                    @log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")
+                                </td>
+                                <td class="py-3 px-3 font-bold text-navy-800">
+                                    @log.Username
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
+                                        @log.ModuleName
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 font-semibold text-brand-blue">
+                                    @log.ActionType
+                                </td>
+                                <td class="py-3 px-3 text-slate-600">
+                                    @log.EntityName
+                                </td>
+                                <td class="py-3 px-3 text-slate-700">
+                                    @log.Description
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: DELEGATIONS (DELEGASI WEWENANG)     -->
+    <!-- ========================================== -->
+    <div id="tab-content-delegations" class="hidden flex-col gap-6">
+        
+        <!-- Form Buat Delegasi Baru -->
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <h3 class="text-base font-bold text-navy-800 mb-1">Tambah Delegasi Persetujuan Sementara</h3>
+            <p class="text-xs text-slate-500 mb-4">Limpahkan wewenang approval Direksi atau Kepala Departemen kepada pejabat pengganti.</p>
+
+            <form method="post" asp-page-handler="CreateDelegation" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Pemberi Delegasi (Pejabat Utama)</label>
+                    <select name="delegatorId" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                        @foreach (var e in Model.Employees)
+                        {
+                            <option value="@e.Id">@e.FullName (@e.Position?.Title)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Penerima Delegasi (Pengganti)</label>
+                    <select name="delegateeId" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                        @foreach (var e in Model.Employees)
+                        {
+                            <option value="@e.Id">@e.FullName (@e.Position?.Title)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Cakupan Dokumen</label>
+                    <input type="text" name="allowedTypes" value="ALL" placeholder="ALL, LeaveRequest, OvertimeRequest" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Mulai</label>
+                    <input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Berakhir</label>
+                    <input type="date" name="endDate" value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Alasan Pelimpahan</label>
+                    <input type="text" name="reason" placeholder="Dinas luar negeri, cuti tahunan, dll" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                </div>
+                <div class="md:col-span-3 flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill">
+                        + Pasang Delegasi Wewenang
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabel Riwayat Delegasi -->
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <h3 class="text-base font-bold text-navy-800 mb-4">Daftar Delegasi Terdaftar</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Pemberi Delegasi</th>
+                            <th class="py-3 px-3">Penerima Delegasi</th>
+                            <th class="py-3 px-3">Periode Berlaku</th>
+                            <th class="py-3 px-3">Cakupan Dokumen</th>
+                            <th class="py-3 px-3">Alasan</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var del in Model.Delegations)
+                        {
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">
+                                    @del.Delegator.FullName
+                                </td>
+                                <td class="py-3 px-3 font-bold text-brand-blue">
+                                    @del.Delegatee.FullName
+                                </td>
+                                <td class="py-3 px-3 text-[11px] font-mono text-slate-500">
+                                    @del.StartDate.ToString("dd MMM yyyy") - @del.EndDate.ToString("dd MMM yyyy")
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                                        @del.AllowedDocumentTypes
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 text-slate-600">
+                                    @del.Reason
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if (del.IsActive && del.EndDate >= DateTime.Today)
+                                    {
+                                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Aktif
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
+                                            Selesai / Nonaktif
+                                        </span>
+                                    }
+                                </td>
+                                <td class="py-3 px-3 text-right">
+                                    <form method="post" asp-page-handler="ToggleDelegation" onsubmit="return confirm('Ubah status delegasi ini?')">
+                                        <input type="hidden" name="delegationId" value="@del.Id" />
+                                        <button type="submit" class="text-[11px] font-bold px-2.5 py-1 rounded-xl @(del.IsActive ? "bg-amber-50 text-amber-700 hover:bg-amber-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100") transition">
+                                            @(del.IsActive ? "Nonaktifkan" : "Aktifkan")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 5: SYSTEM QA SUITE (BUSINESS TESTS)   -->
+    <!-- ========================================== -->
+    <div id="tab-content-qa" class="hidden flex flex-col gap-6">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card flex flex-col gap-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-100 text-purple-700 border border-purple-200">
+                            Enterprise QA & Compliance Suite
+                        </span>
+                        <span class="text-xs font-medium text-slate-500">10 Mandatory Business Tests</span>
+                    </div>
+                    <h3 class="text-lg font-black text-navy-800">Uji Validasi Kepatuhan Regulasi & Aturan Bisnis</h3>
+                    <p class="text-xs text-slate-500">Pengujian otomatis end-to-end tanpa mock: PPh 21 TER, batas upah BPJS, formula lembur Kepmenaker 102/2004, atomisitas cuti, ledger medis, anti-self approval, format transfer bank, geofencing, biometrik wajah, dan autentikasi login RBAC.</p>
+                </div>
+                <form method="post" asp-page-handler="RunQaTests" class="flex-shrink-0">
+                    <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-navy-800 hover:bg-brand-blue text-white shadow-soft-pill transition flex items-center gap-2">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Jalankan Seluruh Uji Kepatuhan Sistem
+                    </button>
+                </form>
+            </div>
+
+            @if (Model.HasRunQa)
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                                <th class="py-3 px-3">No</th>
+                                <th class="py-3 px-3">Kategori</th>
+                                <th class="py-3 px-3">Deskripsi Skenario Uji</th>
+                                <th class="py-3 px-3">Hasil Evaluasi</th>
+                                <th class="py-3 px-3">Durasi</th>
+                                <th class="py-3 px-3 text-right">Status Kepatuhan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            @foreach (var test in Model.QaTestResults)
+                            {
+                                <tr class="hover:bg-slate-50/70 transition">
+                                    <td class="py-3 px-3 font-mono font-bold text-slate-400">#@test.TestNumber</td>
+                                    <td class="py-3 px-3">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                                            @test.Category
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 font-semibold text-navy-800">
+                                        @test.Name
+                                    </td>
+                                    <td class="py-3 px-3 text-slate-600 max-w-xs truncate" title="@test.Actual">
+                                        @test.Actual
+                                    </td>
+                                    <td class="py-3 px-3 font-mono text-[11px] text-slate-400">
+                                        @test.ExecutionTimeMs ms
+                                    </td>
+                                    <td class="py-3 px-3 text-right">
+                                        @if (test.Passed)
+                                        {
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1 shadow-sm">
+                                                <svg class="w-3 h-3 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                LOLOS (100%)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center gap-1 shadow-sm">
+                                                ❌ GAGAL
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="p-8 text-center text-slate-400 bg-slate-50 rounded-2xl flex flex-col items-center justify-center gap-2">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-600 flex items-center justify-center text-xl font-black">
+                        🧪
+                    </div>
+                    <div class="font-bold text-navy-800 text-sm">Suite Uji Kepatuhan Belum Dijalankan</div>
+                    <p class="text-xs max-w-md">Klik tombol di atas untuk menjalankan pengujian komprehensif aturan bisnis terhadap database dan payroll engine.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: TAMBAH PENGGUNA BARU (#createUserModal)                  -->
+<!-- ============================================================== -->
+<div id="createUserModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-black text-navy-800 text-base">Tambah Akun Pengguna Baru</h3>
+            <button type="button" onclick="closeCreateUserModal()" class="text-slate-400 hover:text-navy-800 text-xl font-bold">&times;</button>
+        </div>
+        <form method="post" asp-page-handler="CreateUser" class="flex flex-col gap-3.5">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Username (Unik, huruf kecil/angka) *</label>
+                <input type="text" name="username" required placeholder="misal: budi.santoso" 
+                       class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue/30" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Email Resmi Korporat *</label>
+                <input type="email" name="email" required placeholder="budi.santoso@enterprise.com" 
+                       class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue/30" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Awal</label>
+                <input type="password" name="password" placeholder="Kosongkan untuk default: password123" 
+                       class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue/30" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tautkan ke Karyawan (Opsional)</label>
+                <select name="employeeId" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                    <option value="">-- Tanpa Karyawan (Sistem Administrator) --</option>
+                    @foreach (var emp in Model.Employees)
+                    {
+                        <option value="@emp.Id">@emp.FullName (@emp.Nik - @emp.Department?.Name)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Role Awal *</label>
+                <select name="roleId" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.Id">@r.Name (Level @r.HierarchyLevel)</option>
+                    }
+                </select>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+                <input type="checkbox" name="isActive" value="true" id="createUserActive" checked class="rounded text-brand-blue w-4 h-4" />
+                <label for="createUserActive" class="text-xs font-semibold text-slate-700 cursor-pointer">Akun Langsung Aktif</label>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 transition">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-xs font-bold text-white transition shadow-soft-pill">Simpan Pengguna</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: EDIT PENGGUNA (#editUserModal)                           -->
+<!-- ============================================================== -->
+<div id="editUserModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-black text-navy-800 text-base">Edit Data Pengguna</h3>
+            <button type="button" onclick="closeEditUserModal()" class="text-slate-400 hover:text-navy-800 text-xl font-bold">&times;</button>
+        </div>
+        <form method="post" asp-page-handler="UpdateUser" class="flex flex-col gap-3.5">
+            <input type="hidden" name="userId" id="editUserId" />
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Username</label>
+                <input type="text" id="editUsername" disabled class="w-full text-xs bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-slate-500 font-bold cursor-not-allowed" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Email Resmi Korporat *</label>
+                <input type="email" name="email" id="editEmail" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Ganti Sandi Baru (Opsional)</label>
+                <input type="password" name="newPassword" placeholder="Biarkan kosong jika tidak ingin ganti" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tautan Karyawan</label>
+                <select name="employeeId" id="editEmployeeId" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                    <option value="">-- Tanpa Karyawan (Sistem Administrator) --</option>
+                    @foreach (var emp in Model.Employees)
+                    {
+                        <option value="@emp.Id">@emp.FullName (@emp.Nik - @emp.Department?.Name)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Role Akses *</label>
+                <select name="roleId" id="editRoleId" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.Id">@r.Name (Level @r.HierarchyLevel)</option>
+                    }
+                </select>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+                <input type="checkbox" name="isActive" value="true" id="editIsActive" class="rounded text-brand-blue w-4 h-4" />
+                <label for="editIsActive" class="text-xs font-semibold text-slate-700 cursor-pointer">Status Akun Aktif</label>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeEditUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 transition">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-xs font-bold text-white transition shadow-soft-pill">Perbarui Akun</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: DETAIL PENGGUNA 360 (#userDetailModal)                  -->
+<!-- ============================================================== -->
+<div id="userDetailModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-black text-navy-800 text-base">Profil Akun & Karyawan 360°</h3>
+            <button type="button" onclick="closeDetailUserModal()" class="text-slate-400 hover:text-navy-800 text-xl font-bold">&times;</button>
+        </div>
+        <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            <div class="w-14 h-14 rounded-2xl bg-navy-800 text-white font-black text-xl flex items-center justify-center shadow-soft-pill">
+                <span id="detailAvatar">U</span>
+            </div>
+            <div>
+                <h4 id="detailUsername" class="font-black text-navy-800 text-base">username</h4>
+                <p id="detailEmail" class="text-xs text-slate-500">email@enterprise.com</p>
+                <span id="detailStatusBadge" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    Aktif
+                </span>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] font-bold uppercase">Nama Karyawan</span>
+                <span id="detailEmpName" class="font-bold text-navy-800 text-xs">-</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] font-bold uppercase">Nomor Induk (NIK)</span>
+                <span id="detailEmpNik" class="font-bold text-navy-800 text-xs">-</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] font-bold uppercase">Departemen</span>
+                <span id="detailEmpDept" class="font-bold text-navy-800 text-xs">-</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] font-bold uppercase">Jabatan / Posisi</span>
+                <span id="detailEmpPos" class="font-bold text-navy-800 text-xs">-</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] font-bold uppercase">Role Otorisasi</span>
+                <span id="detailRole" class="font-bold text-brand-blue text-xs">-</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] font-bold uppercase">Terakhir Login</span>
+                <span id="detailLastLogin" class="font-bold text-slate-700 text-xs">-</span>
+            </div>
+        </div>
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeDetailUserModal()" class="px-5 py-2 rounded-xl bg-navy-800 text-white font-bold text-xs">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: HAPUS PENGGUNA (#deleteUserModal)                        -->
+<!-- ============================================================== -->
+<div id="deleteUserModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-4 text-center">
+        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
+            ⚠️
+        </div>
+        <h3 class="font-black text-navy-800 text-base">Hapus Pengguna?</h3>
+        <p class="text-xs text-slate-500">
+            Anda akan menghapus akun <strong id="deleteUserUsername" class="text-navy-800">user</strong> secara permanen. Tindakan ini tidak dapat dibatalkan.
+        </p>
+        <form method="post" asp-page-handler="DeleteUser" class="flex items-center justify-center gap-2 mt-2">
+            <input type="hidden" name="userId" id="deleteUserId" />
+            <button type="button" onclick="closeDeleteUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 transition">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white transition shadow-soft-pill">Ya, Hapus Akun</button>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: TAMBAH ROLE BARU (#createRoleModal)                      -->
+<!-- ============================================================== -->
+<div id="createRoleModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-black text-navy-800 text-base">Tambah Role Baru (RBAC)</h3>
+            <button type="button" onclick="closeCreateRoleModal()" class="text-slate-400 hover:text-navy-800 text-xl font-bold">&times;</button>
+        </div>
+        <form method="post" asp-page-handler="CreateRole" class="flex flex-col gap-3.5">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Role *</label>
+                <input type="text" name="name" required placeholder="misal: Finance Specialist" 
+                       class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue/30" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Sistem Dasar *</label>
+                <select name="roleType" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                    <option value="Staff">Staff (Karyawan Biasa)</option>
+                    <option value="KepalaDepartemen">KepalaDepartemen (Approver Tingkat 1)</option>
+                    <option value="AdminHrd">AdminHrd (Admin Personalia & Payroll)</option>
+                    <option value="Direksi">Direksi (Executive Board / Final Approver)</option>
+                    <option value="ApproverDelegasi">ApproverDelegasi (Pelimpahan Khusus)</option>
+                    <option value="SuperAdmin">SuperAdmin (Akses Penuh Seluruh Sistem)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Level Hierarki Wewenang (1-5) *</label>
+                <input type="number" name="hierarchyLevel" min="1" max="5" value="1" required 
+                       class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                <span class="text-[10px] text-slate-400">Tingkat 1 (Staff), Tingkat 2 (Kadep), Tingkat 3 (HRD), Tingkat 4 (Direksi), Tingkat 5 (Super Admin).</span>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Kewenangan</label>
+                <textarea name="description" rows="2" placeholder="Jelaskan wewenang dan batasan role ini..." 
+                          class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none"></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeCreateRoleModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 transition">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-xs font-bold text-white transition shadow-soft-pill">Simpan Role</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: EDIT ROLE (#editRoleModal)                               -->
+<!-- ============================================================== -->
+<div id="editRoleModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-black text-navy-800 text-base">Edit Role & Wewenang</h3>
+            <button type="button" onclick="closeEditRoleModal()" class="text-slate-400 hover:text-navy-800 text-xl font-bold">&times;</button>
+        </div>
+        <form method="post" asp-page-handler="UpdateRole" class="flex flex-col gap-3.5">
+            <input type="hidden" name="roleId" id="editRoleIdInput" />
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Role *</label>
+                <input type="text" name="name" id="editRoleName" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Level Hierarki Wewenang (1-5) *</label>
+                <input type="number" name="hierarchyLevel" id="editRoleLevel" min="1" max="5" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Kewenangan</label>
+                <textarea name="description" id="editRoleDesc" rows="3" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none"></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeEditRoleModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 transition">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-xs font-bold text-white transition shadow-soft-pill">Perbarui Role</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: HAPUS ROLE (#deleteRoleModal)                            -->
+<!-- ============================================================== -->
+<div id="deleteRoleModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-white/80 flex flex-col gap-4 text-center">
+        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
+            🛡️
+        </div>
+        <h3 class="font-black text-navy-800 text-base">Hapus Role?</h3>
+        <p class="text-xs text-slate-500">
+            Anda akan menghapus role <strong id="deleteRoleName" class="text-navy-800">role</strong>.
+        </p>
+        <div id="deleteRoleWarning" class="hidden text-xs text-rose-600 font-semibold bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+            Role ini masih digunakan oleh akun aktif dan tidak dapat dihapus.
+        </div>
+        <form method="post" asp-page-handler="DeleteRole" class="flex items-center justify-center gap-2 mt-2">
+            <input type="hidden" name="roleId" id="deleteRoleIdInput" />
+            <button type="button" onclick="closeDeleteRoleModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 transition">Batal</button>
+            <button type="submit" id="deleteRoleSubmitBtn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white transition shadow-soft-pill">Ya, Hapus Role</button>
+        </form>
+    </div>
+</div>
+
+<!-- JAVASCRIPT: TAB SWITCHER & MODAL LOGIC -->
+<script>
+    function switchTab(tab) {
+        const tabs = ['users', 'roles', 'audit', 'delegations', 'qa'];
+        tabs.forEach(t => {
+            const content = document.getElementById('tab-content-' + t);
+            const btn = document.getElementById('tab-btn-' + t);
+            if (content) content.classList.add('hidden');
+            if (btn) {
+                btn.className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition whitespace-nowrap' + (t === 'qa' ? ' flex items-center gap-1.5' : '');
+            }
+        });
+
+        const activeContent = document.getElementById('tab-content-' + tab);
+        const activeBtn = document.getElementById('tab-btn-' + tab);
+        if (activeContent) activeContent.classList.remove('hidden');
+        if (activeBtn) {
+            activeBtn.className = 'px-4 py-2 rounded-full text-xs font-bold bg-navy-800 text-white shadow-soft-pill transition whitespace-nowrap' + (tab === 'qa' ? ' flex items-center gap-1.5' : '');
+        }
+    }
+
+    // Modal Helpers for Users
+    function openCreateUserModal() {
+        document.getElementById('createUserModal').classList.remove('hidden');
+    }
+    function closeCreateUserModal() {
+        document.getElementById('createUserModal').classList.add('hidden');
+    }
+
+    function openEditUserModal(id, username, email, empId, roleId, isActive) {
+        document.getElementById('editUserId').value = id;
+        document.getElementById('editUsername').value = username;
+        document.getElementById('editEmail').value = email;
+        document.getElementById('editEmployeeId').value = empId || '';
+        document.getElementById('editRoleId').value = roleId || '';
+        document.getElementById('editIsActive').checked = isActive;
+        document.getElementById('editUserModal').classList.remove('hidden');
+    }
+    function closeEditUserModal() {
+        document.getElementById('editUserModal').classList.add('hidden');
+    }
+
+    function openDetailUserModal(id, username, email, empName, empNik, empDept, empPos, roleName, isActive, lastLogin, createdDate) {
+        document.getElementById('detailAvatar').innerText = username.charAt(0).toUpperCase();
+        document.getElementById('detailUsername').innerText = username;
+        document.getElementById('detailEmail').innerText = email;
+        document.getElementById('detailEmpName').innerText = empName;
+        document.getElementById('detailEmpNik').innerText = empNik;
+        document.getElementById('detailEmpDept').innerText = empDept;
+        document.getElementById('detailEmpPos').innerText = empPos;
+        document.getElementById('detailRole').innerText = roleName;
+        document.getElementById('detailLastLogin').innerText = lastLogin;
+        
+        const badge = document.getElementById('detailStatusBadge');
+        if (isActive === 'True' || isActive === 'true') {
+            badge.className = 'inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+            badge.innerText = 'Akun Aktif';
+        } else {
+            badge.className = 'inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+            badge.innerText = 'Akun Dinonaktifkan';
+        }
+        document.getElementById('userDetailModal').classList.remove('hidden');
+    }
+    function closeDetailUserModal() {
+        document.getElementById('userDetailModal').classList.add('hidden');
+    }
+
+    function openDeleteUserModal(id, username) {
+        document.getElementById('deleteUserId').value = id;
+        document.getElementById('deleteUserUsername').innerText = username;
+        document.getElementById('deleteUserModal').classList.remove('hidden');
+    }
+    function closeDeleteUserModal() {
+        document.getElementById('deleteUserModal').classList.add('hidden');
+    }
+
+    // Modal Helpers for Roles
+    function openCreateRoleModal() {
+        document.getElementById('createRoleModal').classList.remove('hidden');
+    }
+    function closeCreateRoleModal() {
+        document.getElementById('createRoleModal').classList.add('hidden');
+    }
+
+    function openEditRoleModal(id, name, level, desc) {
+        document.getElementById('editRoleIdInput').value = id;
+        document.getElementById('editRoleName').value = name;
+        document.getElementById('editRoleLevel').value = level;
+        document.getElementById('editRoleDesc').value = desc || '';
+        document.getElementById('editRoleModal').classList.remove('hidden');
+    }
+    function closeEditRoleModal() {
+        document.getElementById('editRoleModal').classList.add('hidden');
+    }
+
+    function openDeleteRoleModal(id, name, count) {
+        document.getElementById('deleteRoleIdInput').value = id;
+        document.getElementById('deleteRoleName').innerText = name;
+        const warning = document.getElementById('deleteRoleWarning');
+        const submitBtn = document.getElementById('deleteRoleSubmitBtn');
+        if (count > 0) {
+            warning.innerText = `Role ini masih digunakan oleh ${count} akun aktif dan tidak dapat dihapus!`;
+            warning.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+            warning.classList.add('hidden');
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+        document.getElementById('deleteRoleModal').classList.remove('hidden');
+    }
+    function closeDeleteRoleModal() {
+        document.getElementById('deleteRoleModal').classList.add('hidden');
+    }
+
+    // Initial Active Tab
+    const serverActiveTab = '@Model.ActiveTab';
+    if (serverActiveTab) {
+        switchTab(serverActiveTab);
+    } else {
+        switchTab('users');
+    }
+</script>

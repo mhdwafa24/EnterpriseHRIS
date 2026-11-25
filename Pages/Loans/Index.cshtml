@@ -1,0 +1,106 @@
+@page
+@model EnterpriseHRIS.Pages.Loans.IndexModel
+@{
+    ViewData["Title"] = "Pinjaman Karyawan & Kasbon (Employee Loan)";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Pinjaman Karyawan & Kasbon Operasional</h1>
+            <p class="text-xs text-slate-500 mt-1">Simulasi tenor pinjaman, cicilan bunga 0%, dan pemotongan otomatis pada sistem payroll bulanan.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- Grid Layout: Form Kasbon & Loan History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Form Pengajuan Pinjaman (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Formulir Pengajuan Pinjaman</h3>
+
+            <form method="post" asp-page-handler="SubmitLoan" class="flex flex-col gap-3 text-xs">
+                
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Nominal Pinjaman Pokok (Rp)</label>
+                    <input type="number" step="500000" asp-for="PrincipalAmount" placeholder="Contoh: 5000000" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold" required />
+                    <span class="text-[10px] text-slate-400">Kebijakan plafon: Maksimal 3x Gaji Pokok</span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Pilihan Tenor Cicilan (Bulan)</label>
+                    <select asp-for="TenorMonths" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium">
+                        <option value="1">1 Bulan (Potong Penuh Bulan Depan)</option>
+                        <option value="2">2 Bulan</option>
+                        <option value="3" selected>3 Bulan</option>
+                        <option value="6">6 Bulan</option>
+                        <option value="10">10 Bulan</option>
+                        <option value="12">12 Bulan</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Alasan & Keperluan Pinjaman</label>
+                    <textarea asp-for="Reason" rows="3" placeholder="Jelaskan kebutuhan mendesak..." class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required></textarea>
+                </div>
+
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between">
+                    <span class="text-slate-500 font-medium">Suku Bunga Perusahaan:</span>
+                    <strong class="text-emerald-700 font-bold">0% (Bebas Riba/Bunga)</strong>
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-brand-blue hover:bg-brand-hover text-white font-bold text-xs shadow-md transition">
+                    Ajukan Permohonan Pinjaman
+                </button>
+            </form>
+        </div>
+
+        <!-- Tabel Riwayat Pinjaman (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Riwayat Pinjaman & Sisa Saldo</h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-3 px-3">No. Pinjaman</th>
+                            <th class="py-3 px-3">Pokok Pinjaman</th>
+                            <th class="py-3 px-3">Tenor</th>
+                            <th class="py-3 px-3">Cicilan / Bln</th>
+                            <th class="py-3 px-3">Sisa Saldo</th>
+                            <th class="py-3 px-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var l in Model.Loans)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3.5 px-3 font-bold text-navy-800">@l.LoanNumber</td>
+                                <td class="py-3.5 px-3 font-bold text-slate-800">Rp @l.PrincipalAmount.ToString("N0")</td>
+                                <td class="py-3.5 px-3 text-slate-600 font-medium">@l.TenorMonths Bulan</td>
+                                <td class="py-3.5 px-3 font-extrabold text-rose-600">Rp @l.MonthlyInstallment.ToString("N0")</td>
+                                <td class="py-3.5 px-3 font-bold text-navy-800">Rp @l.RemainingBalance.ToString("N0")</td>
+                                <td class="py-3.5 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(l.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
+                                        @l.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>

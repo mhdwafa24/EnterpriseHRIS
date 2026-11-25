@@ -1,0 +1,636 @@
+@page
+@model EnterpriseHRIS.Pages.Employees.IndexModel
+@{
+    ViewData["Title"] = "Direktori & Master Data Pegawai 360°";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 text-brand-blue border border-blue-200">
+                    Core HR
+                </span>
+                <span class="text-xs font-medium text-slate-500">Master Data Pegawai 360°</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Direktori & Profil Karyawan</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Kelola basis data 28 atribut kepegawaian, perpajakan, kepesertaan BPJS, perbankan, dan hierarki organisasi.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-navy-800 border border-white shadow-soft-card">
+                Total: @Model.Employees.Count Pegawai Terdaftar
+            </span>
+            @if (Model.CanManageEmployees)
+            {
+                <button onclick="document.getElementById('newEmployeeModal').classList.remove('hidden')" class="px-4 py-2 rounded-2xl text-xs font-bold bg-navy-800 text-white shadow-soft-pill hover:bg-brand-blue transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Tambah Pegawai Baru
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl text-xs font-bold flex items-center justify-between @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200")">
+            <span>@Model.AlertMessage</span>
+            <button onclick="this.parentElement.remove()" class="text-xs underline ml-4">Tutup</button>
+        </div>
+    }
+
+    <!-- Tabs Navigation: All Employees vs Contract Expiration Alerts -->
+    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-3 overflow-x-auto">
+        <button onclick="switchEmployeeTab('directory')" id="tab-btn-directory" class="px-4 py-2 rounded-full text-xs font-bold bg-navy-800 text-white shadow-soft-pill transition">
+            👥 Direktori Semua Pegawai (@Model.Employees.Count)
+        </button>
+        <button onclick="switchEmployeeTab('contracts')" id="tab-btn-contracts" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition flex items-center gap-1.5">
+            <span>⚠️ Peringatan Habis Kontrak</span>
+            @if (Model.ExpiringContracts.Any())
+            {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">
+                    @Model.ExpiringContracts.Count
+                </span>
+            }
+            else
+            {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">0</span>
+            }
+        </button>
+    </div>
+
+    <!-- Modal Form Tambah Pegawai Baru -->
+    <div id="newEmployeeModal" class="hidden fixed inset-0 bg-navy-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-2xl w-full shadow-2xl border border-white flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Form Pendaftaran Karyawan Baru</h3>
+                    <p class="text-xs text-slate-500">Seluruh data otomatis dialokasikan akun ESS, saldo cuti tahunan, dan plafon medis.</p>
+                </div>
+                <button onclick="document.getElementById('newEmployeeModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+            </div>
+            <form method="post" asp-page-handler="CreateEmployee" class="flex flex-col gap-4 text-xs">
+                
+                <!-- Section 1: Identitas Pribadi -->
+                <div class="font-bold text-navy-800 border-b pb-1 text-[11px] uppercase tracking-wider text-slate-400">1. Identitas & Kontak</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">NIK Perusahaan</label>
+                        <input type="text" name="nik" placeholder="EMP-0400" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 font-mono text-slate-800 focus:outline-none" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                        <input type="text" name="fullName" placeholder="Nama lengkap sesuai KTP" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jenis Kelamin</label>
+                        <select name="gender" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tempat Lahir</label>
+                        <input type="text" name="birthPlace" placeholder="Jakarta" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal Lahir</label>
+                        <input type="date" name="birthDate" value="1995-05-15" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">No. KTP / NIK Kependudukan</label>
+                        <input type="text" name="idCardNumber" placeholder="3171..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nomor Telepon</label>
+                        <input type="text" name="phone" placeholder="0812..." required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Email Perusahaan</label>
+                        <input type="email" name="email" placeholder="nama@enterprise.com" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Alamat Domisili</label>
+                    <input type="text" name="domicileAddress" placeholder="Alamat lengkap tempat tinggal" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                </div>
+
+                <!-- Section 2: Pekerjaan & Organisasi -->
+                <div class="font-bold text-navy-800 border-b pb-1 text-[11px] uppercase tracking-wider text-slate-400 mt-2">2. Struktur & Penugasan</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Departemen</label>
+                        <select name="departmentId" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.Id">@d.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jabatan & Grade</label>
+                        <select name="positionId" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            @foreach (var p in Model.Positions)
+                            {
+                                <option value="@p.Id">@p.Title (@p.JobGrade)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Status Kepegawaian</label>
+                        <select name="employmentStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            <option value="Permanent">Tetap (PKWTT)</option>
+                            <option value="Contract">Kontrak (PKWT)</option>
+                            <option value="Probation">Masa Percobaan (Probation)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal Bergabung (Join Date)</label>
+                        <input type="date" name="joinDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal Berakhir Kontrak (Jika PKWT)</label>
+                        <input type="date" name="contractEndDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+
+                <!-- Section 3: Pajak, BPJS & Finansial -->
+                <div class="font-bold text-navy-800 border-b pb-1 text-[11px] uppercase tracking-wider text-slate-400 mt-2">3. Pajak, BPJS & Kompensasi Gaji</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nomor NPWP</label>
+                        <input type="text" name="npwp" placeholder="00.000.000.0-000.000" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">BPJS Ketenagakerjaan</label>
+                        <input type="text" name="bpjsTk" placeholder="12 Digit No BPJS TK" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">BPJS Kesehatan</label>
+                        <input type="text" name="bpjsKes" placeholder="13 Digit No BPJS Kes" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Status PTKP (PPh 21 TER)</label>
+                        <select name="taxStatusPtkp" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            <option value="TK/0">TK/0 (Kategori A)</option>
+                            <option value="TK/1">TK/1 (Kategori A)</option>
+                            <option value="K/0">K/0 (Kategori A)</option>
+                            <option value="K/1">K/1 (Kategori B)</option>
+                            <option value="K/2">K/2 (Kategori B)</option>
+                            <option value="K/3">K/3 (Kategori C)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Bank</label>
+                        <input type="text" name="bankName" value="BCA" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nomor Rekening</label>
+                        <input type="text" name="bankAccountNumber" placeholder="1234567890" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-2xl">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Gaji Pokok (IDR)</label>
+                        <input type="number" name="basicSalary" value="15000000" required class="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-navy-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tunjangan Jabatan</label>
+                        <input type="number" name="positionAllowance" value="2000000" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tunjangan Transport</label>
+                        <input type="number" name="transportAllowance" value="1000000" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tunjangan Makan</label>
+                        <input type="number" name="mealAllowance" value="1000000" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('newEmployeeModal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill">
+                        Daftarkan Pegawai Baru
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 360-Degree Profile Viewer -->
+    <div id="profile360Modal" class="hidden fixed inset-0 bg-navy-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-xl w-full shadow-2xl border border-white flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-3">
+                    <div id="p360-avatar" class="w-12 h-12 rounded-2xl bg-brand-blue text-white flex items-center justify-center font-black text-lg">
+                        E
+                    </div>
+                    <div>
+                        <h3 id="p360-name" class="text-base font-bold text-navy-800">Nama Pegawai</h3>
+                        <span id="p360-title" class="text-xs text-slate-500 font-medium">Jabatan • Departemen</span>
+                    </div>
+                </div>
+                <button onclick="document.getElementById('profile360Modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">NIK Perusahaan</span>
+                    <strong id="p360-nik" class="text-navy-800 font-mono">EMP-0000</strong>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Status Kepegawaian</span>
+                    <strong id="p360-status" class="text-emerald-700">Permanent</strong>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">No. KTP</span>
+                    <span id="p360-ktp" class="font-mono text-slate-800">317101...</span>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">No. NPWP</span>
+                    <span id="p360-npwp" class="font-mono text-slate-800">09.123...</span>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">BPJS Ketenagakerjaan</span>
+                    <span id="p360-bpjstk" class="font-mono text-slate-800">120034...</span>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">BPJS Kesehatan</span>
+                    <span id="p360-bpjskes" class="font-mono text-slate-800">000123...</span>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Rekening Bank</span>
+                    <strong id="p360-bank" class="text-navy-800">BCA - 123456789</strong>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Status PTKP Pajak</span>
+                    <strong id="p360-ptkp" class="text-brand-blue">TK/0</strong>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl text-xs flex flex-col gap-1">
+                <span class="text-slate-400 text-[10px] uppercase font-bold">Kontak & Domisili</span>
+                <div>Email: <strong id="p360-email" class="text-brand-blue">email@enterprise.com</strong></div>
+                <div>Telepon: <span id="p360-phone" class="font-mono text-slate-700">0812...</span></div>
+                <div>Alamat: <span id="p360-address" class="text-slate-700">Jl. Sudirman...</span></div>
+                <div>Bergabung Sejak: <span id="p360-join" class="font-medium text-slate-800">2020-01-01</span></div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('profile360Modal').classList.add('hidden')" class="px-5 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold shadow-soft-pill">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Form Mutasi & Promosi Karir -->
+    <div id="careerMovementModal" class="hidden fixed inset-0 bg-navy-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-white flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Form Mutasi & Promosi Jabatan</h3>
+                    <p class="text-xs text-slate-500">Perubahan departemen, jabatan, dan penyesuaian gaji resmi tercatat di audit log.</p>
+                </div>
+                <button onclick="document.getElementById('careerMovementModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+            </div>
+            <form method="post" asp-page-handler="MutateEmployee" class="flex flex-col gap-3 text-xs">
+                <input type="hidden" name="employeeId" id="cm-employee-id" />
+                
+                <div class="bg-slate-50 p-3 rounded-2xl flex flex-col gap-1">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase">Pegawai yang Dinilai</span>
+                    <strong id="cm-employee-name" class="text-sm font-bold text-navy-800">Nama Pegawai</strong>
+                    <span id="cm-current-details" class="text-[11px] text-slate-500">Jabatan Saat Ini • Departemen</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jenis Pergerakan</label>
+                        <select name="movementType" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none font-bold">
+                            <option value="Promosi">Promosi Jabatan / Naik Grade</option>
+                            <option value="Mutasi">Mutasi Antar Departemen</option>
+                            <option value="Rotasi">Rotasi Tugas / Pekerjaan</option>
+                            <option value="Demosi">Penyesuaian / Demosi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nomor SK / Memo Direksi</label>
+                        <input type="text" name="skNumber" value="SK/DIR/@DateTime.Today.ToString("yyyyMM")/01" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 font-mono focus:outline-none" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Departemen Tujuan</label>
+                        <select name="departmentId" id="cm-department-id" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.Id">@d.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jabatan Baru</label>
+                        <select name="positionId" id="cm-position-id" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none">
+                            @foreach (var p in Model.Positions)
+                            {
+                                <option value="@p.Id">@p.Title (@p.JobGrade)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Gaji Pokok Baru (IDR)</label>
+                    <input type="number" name="newBasicSalary" id="cm-basic-salary" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 font-bold text-navy-800 focus:outline-none" />
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Alasan / Dasar Pertimbangan</label>
+                    <textarea name="reason" rows="2" placeholder="Hasil evaluasi kinerja semester, pemenuhan kebutuhan operasional..." required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('careerMovementModal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill">
+                        Sahkan Perubahan Karir
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Form Perpanjangan Kontrak -->
+    <div id="extendContractModal" class="hidden fixed inset-0 bg-navy-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-white flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Perpanjangan Kontrak Kerja (PKWT)</h3>
+                    <p class="text-xs text-slate-500">Perbarui tanggal berakhir masa kerja perjanjian karyawan.</p>
+                </div>
+                <button onclick="document.getElementById('extendContractModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+            </div>
+            <form method="post" asp-page-handler="ExtendContract" class="flex flex-col gap-3 text-xs">
+                <input type="hidden" name="employeeId" id="ec-employee-id" />
+                
+                <div class="bg-slate-50 p-3 rounded-2xl flex flex-col gap-1">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase">Nama Pegawai</span>
+                    <strong id="ec-employee-name" class="text-sm font-bold text-navy-800">Nama Pegawai</strong>
+                    <div class="text-[11px] text-slate-500">Kontrak Berakhir Saat Ini: <strong id="ec-current-end" class="text-rose-600">01 Jan 2026</strong></div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tanggal Berakhir Kontrak Baru</label>
+                    <input type="date" name="newContractEndDate" id="ec-new-end-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none font-bold" />
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Catatan / Addendum Perjanjian</label>
+                    <textarea name="extensionNotes" rows="2" placeholder="Perpanjangan kontrak kerja 1 tahun berdasarkan evaluasi performa baik..." required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('extendContractModal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill">
+                        Simpan Perpanjangan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TAB 1: ALL EMPLOYEES DIRECTORY -->
+    <div id="tab-content-directory" class="flex flex-col gap-5">
+        <!-- Employee Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            @foreach (var emp in Model.Employees)
+            {
+                <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-4 hover:shadow-lg transition">
+                    <div class="flex items-start gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-sky-100 flex-shrink-0 overflow-hidden border border-white/80 shadow-sm flex items-center justify-center font-bold text-brand-blue text-xl">
+                            @(emp.FullName.Substring(0, 1))
+                        </div>
+                        <div class="flex flex-col flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold text-brand-blue bg-blue-50 px-2.5 py-0.5 rounded-full">
+                                    @emp.Nik
+                                </span>
+                                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                    @emp.EmploymentStatus
+                                </span>
+                            </div>
+                            <h3 class="font-extrabold text-navy-800 text-base mt-1">@emp.FullName</h3>
+                            <span class="text-xs text-slate-500 font-medium">@(emp.Position?.Title)</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col divide-y divide-slate-100 text-xs">
+                        <div class="py-2 flex items-center justify-between text-slate-600">
+                            <span>Departemen</span>
+                            <strong class="text-navy-800">@(emp.Department?.Name)</strong>
+                        </div>
+                        <div class="py-2 flex items-center justify-between text-slate-600">
+                            <span>Atasan Langsung</span>
+                            <span class="text-slate-700 font-medium">@(emp.Manager?.FullName ?? "Executive Board")</span>
+                        </div>
+                        <div class="py-2 flex items-center justify-between text-slate-600">
+                            <span>Email Perusahaan</span>
+                            <span class="text-brand-blue font-medium">@emp.Email</span>
+                        </div>
+                        @if (Model.Role == UserRoleType.AdminHrd || Model.Role == UserRoleType.Direksi || Model.Role == UserRoleType.SuperAdmin)
+                        {
+                            <div class="py-2 flex items-center justify-between text-slate-600">
+                                <span>Gaji Pokok</span>
+                                <strong class="text-navy-800">Rp @emp.BasicSalary.ToString("N0")</strong>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span class="text-[10px] text-slate-400">Join: @emp.JoinDate.ToString("dd MMM yyyy")</span>
+                        <div class="flex items-center gap-1.5">
+                            @if (Model.CanManageEmployees)
+                            {
+                                <button type="button"
+                                        onclick="openCareerMovementModal('@emp.Id', '@emp.FullName', '@emp.Position?.Title', '@emp.Department?.Name', '@emp.DepartmentId', '@emp.PositionId', @emp.BasicSalary)"
+                                        class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition shadow-sm"
+                                        title="Mutasi / Promosi Karir">
+                                    🚀 Promosi/Mutasi
+                                </button>
+                            }
+                            <button type="button" 
+                                    onclick="show360Profile('@emp.FullName', '@emp.Position?.Title', '@emp.Department?.Name', '@emp.Nik', '@emp.EmploymentStatus', '@emp.IdCardNumber', '@emp.Npwp', '@emp.BpjsTkNumber', '@emp.BpjsKesNumber', '@emp.BankName', '@emp.BankAccountNumber', '@emp.TaxStatusPtkp', '@emp.Email', '@emp.Phone', '@emp.DomicileAddress', '@emp.JoinDate.ToString("dd MMMM yyyy")')"
+                                    class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-navy-800 hover:bg-navy-800 hover:text-white transition shadow-sm">
+                                360°
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- TAB 2: CONTRACT EXPIRATION TRACKER (< 90 DAYS) -->
+    <div id="tab-content-contracts" class="hidden flex flex-col gap-4">
+        <div class="bg-white rounded-3xl p-6 shadow-soft-card border border-white flex flex-col gap-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Pemantauan Berakhirnya Kontrak Kerja (PKWT)</h3>
+                    <p class="text-xs text-slate-500">Karyawan kontrak yang masa berlakunya berakhir dalam 90 hari ke depan. Pastikan evaluasi perpanjangan atau penyelesaian hak kerja.</p>
+                </div>
+                <div class="flex items-center gap-2 text-[11px]">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span> < 30 Hari (Mendesak)
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-bold border border-amber-200">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> < 60 Hari
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-brand-blue font-bold border border-blue-200">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span> < 90 Hari
+                    </span>
+                </div>
+            </div>
+
+            @if (Model.ExpiringContracts.Any())
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider text-[11px]">
+                                <th class="py-3 px-3">Pegawai (NIK)</th>
+                                <th class="py-3 px-3">Departemen & Jabatan</th>
+                                <th class="py-3 px-3">Tgl Mulai Kontrak</th>
+                                <th class="py-3 px-3">Tgl Berakhir</th>
+                                <th class="py-3 px-3">Sisa Waktu</th>
+                                <th class="py-3 px-3 text-right">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var c in Model.ExpiringContracts)
+                            {
+                                var daysLeft = (c.ContractEndDate!.Value.Date - DateTime.Today).Days;
+                                var badgeClass = daysLeft <= 30 ? "bg-rose-100 text-rose-800 border-rose-300 font-black animate-pulse" :
+                                                daysLeft <= 60 ? "bg-amber-100 text-amber-800 border-amber-300 font-bold" :
+                                                "bg-blue-100 text-blue-800 border-blue-300 font-bold";
+
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="py-3 px-3 font-bold text-navy-800">
+                                        @c.FullName
+                                        <div class="text-[10px] text-slate-400 font-mono">@c.Nik</div>
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <div class="font-bold text-slate-700">@(c.Position?.Title)</div>
+                                        <div class="text-[10px] text-slate-400">@(c.Department?.Name)</div>
+                                    </td>
+                                    <td class="py-3 px-3 text-slate-600">
+                                        @c.JoinDate.ToString("dd MMM yyyy")
+                                    </td>
+                                    <td class="py-3 px-3 font-mono font-bold text-navy-800">
+                                        @c.ContractEndDate?.ToString("dd MMM yyyy")
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <span class="px-2.5 py-1 rounded-full text-[11px] border @badgeClass inline-flex items-center gap-1">
+                                            @(daysLeft > 0 ? $"{daysLeft} Hari Lagi" : "Hari Ini Berakhir!")
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 text-right">
+                                        @if (Model.CanManageEmployees)
+                                        {
+                                            <button type="button"
+                                                    onclick="openExtendContractModal('@c.Id', '@c.FullName', '@c.ContractEndDate?.ToString("yyyy-MM-dd")', '@c.ContractEndDate?.ToString("dd MMMM yyyy")')"
+                                                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-navy-800 text-white hover:bg-brand-blue transition shadow-sm">
+                                                Perpanjang Kontrak
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-slate-400 text-[11px]">Monitoring</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-10 text-slate-400 text-xs">
+                    <div class="text-3xl mb-2">🎉</div>
+                    Tidak ada pegawai kontrak PKWT yang habis masa kerjanya dalam 90 hari ke depan.
+                </div>
+            }
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function switchEmployeeTab(tab) {
+        document.getElementById('tab-content-directory').classList.add('hidden');
+        document.getElementById('tab-content-contracts').classList.add('hidden');
+
+        document.getElementById('tab-btn-directory').className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition';
+        document.getElementById('tab-btn-contracts').className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition flex items-center gap-1.5';
+
+        document.getElementById('tab-content-' + tab).classList.remove('hidden');
+        document.getElementById('tab-btn-' + tab).className = 'px-4 py-2 rounded-full text-xs font-bold bg-navy-800 text-white shadow-soft-pill transition flex items-center gap-1.5';
+    }
+
+    function openCareerMovementModal(id, name, title, dept, deptId, posId, basicSalary) {
+        document.getElementById('cm-employee-id').value = id;
+        document.getElementById('cm-employee-name').innerText = name;
+        document.getElementById('cm-current-details').innerText = title + ' • ' + dept;
+        document.getElementById('cm-department-id').value = deptId;
+        document.getElementById('cm-position-id').value = posId;
+        document.getElementById('cm-basic-salary').value = basicSalary;
+        document.getElementById('careerMovementModal').classList.remove('hidden');
+    }
+
+    function openExtendContractModal(id, name, currentIsoDate, currentFormattedDate) {
+        document.getElementById('ec-employee-id').value = id;
+        document.getElementById('ec-employee-name').innerText = name;
+        document.getElementById('ec-current-end').innerText = currentFormattedDate;
+        // Default new contract +1 year
+        const curDate = new Date(currentIsoDate);
+        curDate.setFullYear(curDate.getFullYear() + 1);
+        document.getElementById('ec-new-end-date').value = curDate.toISOString().split('T')[0];
+        document.getElementById('extendContractModal').classList.remove('hidden');
+    }
+
+    function show360Profile(name, title, dept, nik, status, ktp, npwp, bpjstk, bpjskes, bank, acct, ptkp, email, phone, addr, join) {
+        document.getElementById('p360-avatar').innerText = name ? name.charAt(0) : 'E';
+        document.getElementById('p360-name').innerText = name || '-';
+        document.getElementById('p360-title').innerText = (title || '-') + ' • ' + (dept || '-');
+        document.getElementById('p360-nik').innerText = nik || '-';
+        document.getElementById('p360-status').innerText = status || '-';
+        document.getElementById('p360-ktp').innerText = ktp || '-';
+        document.getElementById('p360-npwp').innerText = npwp || '-';
+        document.getElementById('p360-bpjstk').innerText = bpjstk || '-';
+        document.getElementById('p360-bpjskes').innerText = bpjskes || '-';
+        document.getElementById('p360-bank').innerText = (bank || 'BCA') + ' - ' + (acct || '-');
+        document.getElementById('p360-ptkp').innerText = ptkp || 'TK/0';
+        document.getElementById('p360-email').innerText = email || '-';
+        document.getElementById('p360-phone').innerText = phone || '-';
+        document.getElementById('p360-address').innerText = addr || '-';
+        document.getElementById('p360-join').innerText = join || '-';
+
+        document.getElementById('profile360Modal').classList.remove('hidden');
+    }
+</script>

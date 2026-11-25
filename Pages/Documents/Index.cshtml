@@ -1,0 +1,193 @@
+@page
+@model EnterpriseHRIS.Pages.Documents.IndexModel
+@{
+    ViewData["Title"] = "Pusat Dokumen Digital Karyawan";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    Document Management
+                </span>
+                <span class="text-xs font-medium text-slate-500">Arsip Digital Kepegawaian</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Pusat Dokumen & Berkas Digital</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Penyimpanan aman surat perjanjian kerja, SK mutasi, sertifikat kompetensi, dan berkas perpajakan.</p>
+        </div>
+
+        <div>
+            <button onclick="document.getElementById('uploadDocModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-2xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold shadow-soft-pill transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                Unggah Dokumen Baru
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl text-sm font-semibold flex items-center justify-between @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200")">
+            <span>@Model.AlertMessage</span>
+            <button onclick="this.parentElement.remove()" class="text-xs underline ml-4">Tutup</button>
+        </div>
+    }
+
+    <!-- Modal Upload Dokumen -->
+    <div id="uploadDocModal" class="hidden fixed inset-0 bg-navy-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-white flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-navy-800">Unggah Dokumen Kepegawaian</h3>
+                <button onclick="document.getElementById('uploadDocModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+            </div>
+            <form method="post" asp-page-handler="Upload" class="flex flex-col gap-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Karyawan Terkait</label>
+                    <select name="employeeId" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                        @if (Model.CanUploadAll)
+                        {
+                            @foreach (var e in Model.Employees)
+                            {
+                                <option value="@e.Id">@e.FullName (@e.Nik - @e.Department.Name)</option>
+                            }
+                        }
+                        else if (Model.CurrentEmp != null)
+                        {
+                            <option value="@Model.CurrentEmp.Id">@Model.CurrentEmp.FullName (@Model.CurrentEmp.Nik)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Dokumen</label>
+                    <input type="text" name="documentName" required placeholder="Contoh: Perjanjian Kerja Waktu Tertentu 2026" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+                        <select name="category" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                            <option value="Kontrak">Kontrak Kerja (PKWT/PKWTT)</option>
+                            <option value="SK">SK Promosi / Mutasi</option>
+                            <option value="Sertifikat">Sertifikasi Kompetensi</option>
+                            <option value="Pajak">Dokumen Pajak & NPWP</option>
+                            <option value="BPJS">Kartu BPJS</option>
+                            <option value="Identitas">KTP & Berkas Pribadi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Visibilitas</label>
+                        <select name="visibility" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none">
+                            <option value="Employee">Karyawan & HRD</option>
+                            <option value="HRDOnly">Rahasia (HRD Only)</option>
+                        </select>
+                    </div>
+                </div>
+                <input type="hidden" name="fileType" value="PDF" />
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pilih File PDF</label>
+                    <div class="border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center bg-slate-50">
+                        <div class="text-xs text-slate-600 font-medium">Klik untuk memilih file PDF atau drag and drop berkas di sini</div>
+                        <span class="text-[10px] text-slate-400 mt-0.5 block">Format: PDF, Maks 10 MB (AES-256 Secured)</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Tambahan</label>
+                    <input type="text" name="notes" placeholder="Keterangan singkat berkas..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('uploadDocModal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill">
+                        Unggah & Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category Pills Filter -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <a href="/Documents" class="px-4 py-2 rounded-full text-xs font-bold @(string.IsNullOrEmpty(Model.SelectedCategory) ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            Semua Dokumen
+        </a>
+        <a href="/Documents?category=Kontrak" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedCategory == "Kontrak" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            📄 Kontrak Kerja
+        </a>
+        <a href="/Documents?category=Sertifikat" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedCategory == "Sertifikat" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            🏆 Sertifikasi
+        </a>
+        <a href="/Documents?category=Pajak" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedCategory == "Pajak" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            🏛️ Pajak & NPWP
+        </a>
+        <a href="/Documents?category=SK" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedCategory == "SK" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            📜 SK Keputusan
+        </a>
+    </div>
+
+    <!-- Document Table -->
+    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                        <th class="py-3 px-3">Nama Dokumen</th>
+                        <th class="py-3 px-3">Pemilik Berkas</th>
+                        <th class="py-3 px-3">Kategori</th>
+                        <th class="py-3 px-3">Ukuran</th>
+                        <th class="py-3 px-3">Tgl Diunggah</th>
+                        <th class="py-3 px-3">Diunggah Oleh</th>
+                        <th class="py-3 px-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                    @foreach (var doc in Model.Documents)
+                    {
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                        PDF
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-navy-800 text-sm">@doc.DocumentName</div>
+                                        @if (!string.IsNullOrEmpty(doc.Notes))
+                                        {
+                                            <div class="text-[11px] text-slate-400">@doc.Notes</div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 font-semibold text-slate-800">
+                                @doc.Employee.FullName
+                                <div class="text-[10px] text-slate-400 font-mono">@doc.Employee.Nik</div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+                                    @doc.Category
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 font-mono text-slate-500">
+                                @((doc.FileSizeBytes / (1024.0 * 1024.0)).ToString("0.0")) MB
+                            </td>
+                            <td class="py-3 px-3 font-mono text-slate-500">
+                                @doc.UploadedAt.ToString("dd MMM yyyy")
+                            </td>
+                            <td class="py-3 px-3 text-slate-600">
+                                @doc.UploadedBy.FullName
+                            </td>
+                            <td class="py-3 px-3 text-right">
+                                <a href="@doc.FileUrl" target="_blank" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-brand-blue hover:text-white text-navy-800 font-bold text-xs transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    Unduh
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

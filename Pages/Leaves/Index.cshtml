@@ -1,0 +1,137 @@
+@page
+@model EnterpriseHRIS.Pages.Leaves.IndexModel
+@{
+    ViewData["Title"] = "Manajemen Cuti & Izin";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Manajemen Cuti & Kuota Tahunan</h1>
+            <p class="text-xs text-slate-500 mt-1">Pengajuan cuti terintegrasi kalender, perhitungan otomatis sisa saldo, dan persetujuan bertingkat.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200") text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- Saldo Cuti Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        @foreach (var b in Model.Balances)
+        {
+            <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-3">
+                <span class="text-xs font-bold text-slate-400">@b.LeaveType.Name (@b.PeriodYear)</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-3xl font-black text-navy-800">@b.RemainingQuota</span>
+                    <span class="text-xs text-slate-500 font-semibold">Hari Tersisa</span>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                    <span>Kuota: @b.AllocatedQuota</span>
+                    <span>Terpakai: @b.UsedQuota</span>
+                    <span>Pending: @b.ReservedQuota</span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Form Submit Leave & Leave History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Form Pengajuan (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Formulir Pengajuan Cuti</h3>
+
+            <form method="post" asp-page-handler="SubmitLeave" class="flex flex-col gap-3 text-xs">
+                
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Jenis Cuti</label>
+                    <select asp-for="SelectedLeaveTypeId" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 font-medium">
+                        @foreach (var t in Model.LeaveTypes)
+                        {
+                            <option value="@t.Id">@t.Name (Default @t.DefaultQuota hari)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Tanggal Mulai</label>
+                        <input type="date" asp-for="StartDate" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 font-medium" required />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Tanggal Selesai</label>
+                        <input type="date" asp-for="EndDate" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 font-medium" required />
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Alasan Cuti / Keperluan</label>
+                    <textarea asp-for="Reason" rows="2" placeholder="Jelaskan keperluan cuti..." class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 font-medium" required></textarea>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Lampiran Surat Dokter / Berkas Privat (Opsional)</label>
+                    <input type="text" asp-for="AttachmentDocName" placeholder="Nama file atau nomor surat dokter (Privat HRD)" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 font-medium" />
+                    <span class="text-[10px] text-slate-400">Khusus cuti sakit: Berkas medis hanya dapat diakses oleh Admin HRD (AES-256).</span>
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-brand-blue hover:bg-brand-hover text-white font-bold text-xs shadow-md transition">
+                    Kirim Pengajuan Cuti
+                </button>
+            </form>
+        </div>
+
+        <!-- Tabel Riwayat Pengajuan (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Riwayat Permohonan Cuti Anda</h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-3 px-3">No. Pengajuan</th>
+                            <th class="py-3 px-3">Jenis Cuti</th>
+                            <th class="py-3 px-3">Rentang Tanggal</th>
+                            <th class="py-3 px-3">Durasi</th>
+                            <th class="py-3 px-3">Alasan</th>
+                            <th class="py-3 px-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var r in Model.Requests)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">@r.RequestNumber</td>
+                                <td class="py-3 px-3 font-semibold text-slate-700">
+                                    @r.LeaveType.Name
+                                    @if (!string.IsNullOrEmpty(r.AttachmentUrl))
+                                    {
+                                        <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 ml-1">📎 Surat Dokter</span>
+                                    }
+                                </td>
+                                <td class="py-3 px-3 font-medium text-slate-600">
+                                    @r.StartDate.ToString("dd MMM") - @r.EndDate.ToString("dd MMM yyyy")
+                                </td>
+                                <td class="py-3 px-3 font-bold text-navy-800">@r.TotalDays Hari</td>
+                                <td class="py-3 px-3 text-slate-500 max-w-xs truncate">@r.Reason</td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(r.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : (r.Status == ApprovalStatus.Rejected ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"))">
+                                        @r.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>

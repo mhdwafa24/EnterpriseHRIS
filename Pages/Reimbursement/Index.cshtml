@@ -1,0 +1,245 @@
+@page
+@model EnterpriseHRIS.Pages.Reimbursement.IndexModel
+@{
+    ViewData["Title"] = "Reimbursement & Perjalanan Dinas (SPPD)";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Klaim Reimbursement & Perjalanan Dinas</h1>
+            <p class="text-xs text-slate-500 mt-1">Penggantian biaya operasional, transport, tol, konsumsi, dan pengelolaan Surat Perintah Perjalanan Dinas (SPPD).</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- Tabs: Reimbursement vs SPPD -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Form Reimbursement (6 cols) -->
+        <div class="lg:col-span-6 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Formulir Klaim Reimbursement</h3>
+
+            <form method="post" asp-page-handler="SubmitClaim" class="flex flex-col gap-3 text-xs">
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Kategori Biaya</label>
+                        <select asp-for="Category" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium">
+                            <option value="Transport">Transportasi / Taksi</option>
+                            <option value="Tol">Tol & Bensin</option>
+                            <option value="Parkir">Parkir</option>
+                            <option value="Konsumsi">Konsumsi Tim</option>
+                            <option value="Akomodasi">Hotel / Penginapan</option>
+                            <option value="Operasional">Kebutuhan Kantor</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Nominal Kuitansi (Rp)</label>
+                        <input type="number" step="1000" asp-for="Amount" placeholder="Contoh: 150000" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold" required />
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">No. Nota / Kwitansi</label>
+                    <input type="text" asp-for="ReceiptNumber" placeholder="Contoh: INV/2026/0912" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Keterangan Pengeluaran</label>
+                    <textarea asp-for="Description" rows="2" placeholder="Rincian tujuan pengeluaran..." class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required></textarea>
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-brand-blue hover:bg-brand-hover text-white font-bold text-xs shadow-md transition">
+                    Submit Reimbursement
+                </button>
+            </form>
+        </div>
+
+        <!-- Form SPPD Perjalanan Dinas (6 cols) -->
+        <div class="lg:col-span-6 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Pengajuan Perjalanan Dinas (SPPD)</h3>
+
+            <form method="post" asp-page-handler="SubmitTrip" class="flex flex-col gap-3 text-xs">
+                
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Kota / Lokasi Tujuan</label>
+                    <input type="text" asp-for="DestinationCity" placeholder="Contoh: Surabaya / Bandung / Singapore" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Tanggal Berangkat</label>
+                        <input type="date" asp-for="DepartureDate" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Tanggal Kembali</label>
+                        <input type="date" asp-for="ReturnDate" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Estimasi Total Biaya (Rp)</label>
+                        <input type="number" step="1000" asp-for="EstimatedBudget" placeholder="Contoh: 3500000" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Permohonan Uang Muka (Rp)</label>
+                        <input type="number" step="1000" asp-for="CashAdvanceRequested" placeholder="Contoh: 2000000" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Keperluan & Agenda Perjalanan</label>
+                    <textarea asp-for="Purpose" rows="2" placeholder="Tujuan perjalanan dinas..." class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required></textarea>
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs shadow-md transition">
+                    Submit Permohonan SPPD
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- Tables: Riwayat Reimbursement & Riwayat SPPD -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Table Reimbursement -->
+        <div class="bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Riwayat Reimbursement</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-2.5 px-3">No. Klaim</th>
+                            <th class="py-2.5 px-3">Tanggal</th>
+                            <th class="py-2.5 px-3">Nominal</th>
+                            <th class="py-2.5 px-3">Approval</th>
+                            <th class="py-2.5 px-3">Pembayaran</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var c in Model.Claims)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">@c.ClaimNumber</td>
+                                <td class="py-3 px-3 text-slate-600">@c.ClaimDate.ToString("dd MMM yyyy")</td>
+                                <td class="py-3 px-3 font-extrabold text-navy-800">Rp @c.TotalAmount.ToString("N0")</td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold @(c.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
+                                        @c.Status
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold @(c.PaymentStatus == PaymentStatus.Paid ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700")">
+                                        @c.PaymentStatus
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Table SPPD -->
+        <div class="bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Riwayat Surat Perintah Perjalanan Dinas</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-2.5 px-3">No. SPPD</th>
+                            <th class="py-2.5 px-3">Tujuan</th>
+                            <th class="py-2.5 px-3">Durasi</th>
+                            <th class="py-2.5 px-3">Uang Muka</th>
+                            <th class="py-2.5 px-3">Realisasi</th>
+                            <th class="py-2.5 px-3">Status</th>
+                            <th class="py-2.5 px-3 text-right">Settlement</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var t in Model.Trips)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">@t.TripNumber</td>
+                                <td class="py-3 px-3 font-medium text-slate-700">@t.DestinationCity</td>
+                                <td class="py-3 px-3 text-slate-600">@t.DepartureDate.ToString("dd MMM") - @t.ReturnDate.ToString("dd MMM") (@t.DurationDays h)</td>
+                                <td class="py-3 px-3 font-bold text-emerald-700">Rp @t.CashAdvanceRequested.ToString("N0")</td>
+                                <td class="py-3 px-3 font-mono font-bold text-slate-800">
+                                    @(t.IsSettled ? "Rp " + t.ActualExpenseSettled.ToString("N0") : "-")
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold @(t.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
+                                        @t.Status
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 text-right">
+                                    @if (!t.IsSettled)
+                                    {
+                                        <button onclick="openSettleModal('@t.Id', '@t.TripNumber', @t.CashAdvanceRequested)" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-navy-800 hover:text-white text-navy-800 font-bold text-[11px] transition">
+                                            Selesaikan
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-emerald-600 font-bold text-[11px]">Selesai</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Modal Settlement SPPD -->
+<div id="settleModal" class="hidden fixed inset-0 bg-navy-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-white flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-bold text-navy-800">Penyelesaian Biaya SPPD</h3>
+            <button onclick="document.getElementById('settleModal').classList.add('hidden')" class="text-slate-400 font-bold text-sm">✕</button>
+        </div>
+        <form method="post" asp-page-handler="SettleTrip" class="flex flex-col gap-3 text-xs">
+            <input type="hidden" id="settle-trip-id" name="tripId" />
+            <div>
+                <span class="text-slate-400 block text-[10px]">Nomor SPPD:</span>
+                <strong id="settle-trip-no" class="text-navy-800 font-mono">SPPD-000</strong>
+            </div>
+            <div>
+                <span class="text-slate-400 block text-[10px]">Uang Muka Diterima:</span>
+                <strong id="settle-trip-advance" class="text-emerald-700 font-mono">Rp 0</strong>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Total Biaya Realisasi Riil (IDR)</label>
+                <input type="number" name="actualExpenses" required placeholder="Contoh: 4200000" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-navy-800 font-bold focus:outline-none" />
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('settleModal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 font-bold">Batal</button>
+                <button type="submit" class="px-4 py-1.5 rounded-xl bg-navy-800 text-white font-bold hover:bg-brand-blue transition">Proses Settlement</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openSettleModal(id, no, advance) {
+        document.getElementById('settle-trip-id').value = id;
+        document.getElementById('settle-trip-no').innerText = no;
+        document.getElementById('settle-trip-advance').innerText = 'Rp ' + Number(advance).toLocaleString('id-ID');
+        document.getElementById('settleModal').classList.remove('hidden');
+    }
+</script>

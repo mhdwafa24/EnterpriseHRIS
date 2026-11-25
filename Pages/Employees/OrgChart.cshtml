@@ -1,0 +1,146 @@
+@page
+@model EnterpriseHRIS.Pages.Employees.OrgChartModel
+@{
+    ViewData["Title"] = "Bagan Struktur Organisasi Perusahaan";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Org Chart Visual
+                </span>
+                <span class="text-xs font-medium text-slate-500">Hierarki & Struktur Pelaporan</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Bagan Struktur Organisasi</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Pemetaan visual kepemimpinan eksekutif, hubungan atasan-bawahan, dan pembagian divisi.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/Employees" class="px-4 py-2 rounded-2xl bg-white/80 hover:bg-white text-navy-800 text-xs font-bold border border-white shadow-soft-card transition">
+                ← Kembali ke Direktori Pegawai
+            </a>
+        </div>
+    </div>
+
+    <!-- Tree Hierarchy Canvas (Crestio Neumorphic Tree) -->
+    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 md:p-10 border border-white/80 shadow-soft-card overflow-x-auto">
+        <div class="min-w-[800px] flex flex-col items-center gap-8">
+
+            <!-- LEVEL 1: CEO / BOARD OF DIRECTORS -->
+            @if (Model.Ceo != null)
+            {
+                <div class="flex flex-col items-center">
+                    <div class="bg-navy-800 text-white rounded-3xl p-5 shadow-xl border border-navy-700 w-72 flex items-center gap-4 transition hover:scale-105">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-blue text-white flex items-center justify-center text-xl font-black shadow-inner flex-shrink-0">
+                            AC
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white w-max mb-1">
+                                Executive Head
+                            </span>
+                            <h3 class="text-sm font-extrabold leading-tight">@Model.Ceo.FullName</h3>
+                            <span class="text-xs text-slate-300 font-medium">@Model.Ceo.Position.Title</span>
+                            <span class="text-[10px] text-slate-400 font-mono mt-0.5">@Model.Ceo.Nik • Grade G5</span>
+                        </div>
+                    </div>
+                    <!-- Vertical Connector -->
+                    <div class="w-0.5 h-8 bg-slate-300 mt-2"></div>
+                </div>
+            }
+
+            <!-- LEVEL 2 & 3: DIRECTORS & DEPARTMENT HEADS -->
+            <div class="relative w-full flex justify-center">
+                <!-- Horizontal bar connecting departments -->
+                <div class="absolute top-0 left-24 right-24 h-0.5 bg-slate-300"></div>
+
+                <div class="grid grid-cols-3 gap-8 w-full max-w-4xl pt-8">
+
+                    <!-- Branch 1: Finance (CFO) -->
+                    @{
+                        var cfo = Model.AllEmployees.FirstOrDefault(e => e.Position.Code == "CFO");
+                    }
+                    <div class="flex flex-col items-center">
+                        <div class="w-0.5 h-8 bg-slate-300 -mt-8"></div>
+                        <div class="bg-white rounded-3xl p-4 shadow-soft-card border border-white/90 w-64 flex items-center gap-3 transition hover:border-brand-blue/40">
+                            <div class="w-11 h-11 rounded-2xl bg-slate-800 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
+                                BS
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="px-2 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 w-max mb-0.5">Finance</span>
+                                <h4 class="text-xs font-bold text-navy-800">@(cfo?.FullName ?? "Bambang Soedirjo")</h4>
+                                <span class="text-[11px] text-slate-500">Chief Financial Officer</span>
+                                <span class="text-[10px] text-slate-400 font-mono">EMP-0002</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Branch 2: HRD (Head of HR) -->
+                    @{
+                        var headHr = Model.AllEmployees.FirstOrDefault(e => e.Position.Code == "MGR-HR");
+                    }
+                    <div class="flex flex-col items-center">
+                        <div class="w-0.5 h-8 bg-slate-300 -mt-8"></div>
+                        <div class="bg-white rounded-3xl p-4 shadow-soft-card border border-white/90 w-64 flex items-center gap-3 transition hover:border-brand-blue/40">
+                            <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
+                                HP
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="px-2 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 w-max mb-0.5">HR & GA</span>
+                                <h4 class="text-xs font-bold text-navy-800">@(headHr?.FullName ?? "Hendra Pratama")</h4>
+                                <span class="text-[11px] text-slate-500">Head of Human Capital</span>
+                                <span class="text-[10px] text-slate-400 font-mono">EMP-0010</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Branch 3: IT & Engineering (Head of IT) -->
+                    @{
+                        var headIt = Model.AllEmployees.FirstOrDefault(e => e.Position.Code == "MGR-IT");
+                        var staffIt = Model.AllEmployees.Where(e => e.ManagerId == headIt?.Id).ToList();
+                    }
+                    <div class="flex flex-col items-center">
+                        <div class="w-0.5 h-8 bg-slate-300 -mt-8"></div>
+                        <div class="bg-white rounded-3xl p-4 shadow-soft-card border border-white/90 w-64 flex items-center gap-3 transition hover:border-brand-blue/40">
+                            <div class="w-11 h-11 rounded-2xl bg-brand-blue text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
+                                RW
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="px-2 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-brand-blue w-max mb-0.5">Engineering</span>
+                                <h4 class="text-xs font-bold text-navy-800">@(headIt?.FullName ?? "Rian Wijaya")</h4>
+                                <span class="text-[11px] text-slate-500">Head of Engineering</span>
+                                <span class="text-[10px] text-slate-400 font-mono">EMP-0105</span>
+                            </div>
+                        </div>
+
+                        <!-- Connector down to IT Staff -->
+                        <div class="w-0.5 h-8 bg-slate-300 mt-2"></div>
+
+                        <!-- LEVEL 4: STAFF (Nixtio Alamsyah) -->
+                        <div class="flex flex-col gap-3 pt-2">
+                            @foreach (var staff in staffIt)
+                            {
+                                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 w-60 flex items-center gap-3 shadow-sm hover:bg-white transition">
+                                    <div class="w-9 h-9 rounded-xl bg-navy-800 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                                        NA
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <h5 class="text-xs font-bold text-navy-800">@staff.FullName</h5>
+                                        <span class="text-[10px] text-slate-500">@staff.Position.Title</span>
+                                        <span class="text-[9px] text-slate-400 font-mono">@staff.Nik • Grade @staff.Position.JobGrade</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>

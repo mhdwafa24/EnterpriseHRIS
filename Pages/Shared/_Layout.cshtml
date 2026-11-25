@@ -1,0 +1,342 @@
+@inject ICurrentUserService CurrentUser
+@inject EnterpriseHRIS.Data.AppDbContext DbContext
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Enterprise HRIS (Crestio)</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        canvas: '#EBF1F8',
+                        navy: {
+                            900: '#0B1526',
+                            800: '#0F1D33',
+                            700: '#142542',
+                            600: '#1E355B'
+                        },
+                        brand: {
+                            blue: '#1C64F2',
+                            soft: '#E0ECFD',
+                            hover: '#1A56DB'
+                        }
+                    },
+                    boxShadow: {
+                        'soft-card': '0 10px 30px -4px rgba(15, 29, 51, 0.04), 0 4px 12px -2px rgba(15, 29, 51, 0.02)',
+                        'soft-pill': '0 2px 8px rgba(15, 29, 51, 0.04)',
+                        'clay': 'inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 10px 24px -2px rgba(15, 29, 51, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background-color: #EBF1F8;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #EBF1F8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 lg:p-8 flex flex-col justify-start items-center">
+
+    <!-- MAIN APP WRAPPER WINDOW (Matching Crestio Soft Canvas) -->
+    <div class="w-full max-w-[1440px] bg-[#EBF1F8] rounded-[36px] p-4 md:p-6 lg:p-8 shadow-clay border border-white/70 flex flex-col gap-6">
+
+        <!-- HEADER & TOP NAVIGATION -->
+        <header class="relative z-40 flex flex-wrap items-center justify-between gap-4">
+            
+            <!-- Brand / Logo -->
+            <div class="flex items-center gap-3">
+                <a href="/" class="flex items-center gap-2.5 group">
+                    <div class="w-10 h-10 rounded-2xl bg-navy-800 flex items-center justify-center text-white font-extrabold text-xl shadow-soft-pill group-hover:bg-brand-blue transition">
+                        C
+                    </div>
+                    <span class="text-2xl font-bold tracking-tight text-navy-800">Crestio</span>
+                </a>
+            </div>
+
+            <!-- Central Pill Navigation Bar -->
+            @{
+                var currentPath = Context.Request.Path.Value?.ToLower() ?? "/";
+                Func<string, string> navClass = (path) =>
+                {
+                    bool isActive = (path == "/" && currentPath == "/") || (path != "/" && currentPath.StartsWith(path));
+                    return isActive 
+                        ? "bg-navy-800 text-white font-semibold shadow-sm px-4 md:px-5 py-2 rounded-full text-xs md:text-sm tracking-wide transition whitespace-nowrap shrink-0"
+                        : "text-slate-600 hover:text-navy-800 hover:bg-white/60 font-medium px-3.5 md:px-4 py-2 rounded-full text-xs md:text-sm transition whitespace-nowrap shrink-0";
+                };
+
+                bool isLainnyaActive = currentPath.StartsWith("/reimbursement") ||
+                                       currentPath.StartsWith("/loans") ||
+                                       currentPath.StartsWith("/performance") ||
+                                       currentPath.StartsWith("/recruitment") ||
+                                       currentPath.StartsWith("/training") ||
+                                       currentPath.StartsWith("/documents") ||
+                                       currentPath.StartsWith("/assets") ||
+                                       currentPath.StartsWith("/employees/orgchart") ||
+                                       currentPath.StartsWith("/announcements") ||
+                                       currentPath.StartsWith("/reports") ||
+                                       currentPath.StartsWith("/payroll/periods") ||
+                                       currentPath.StartsWith("/admin");
+            }
+            <nav class="relative z-40 flex items-center bg-white/70 backdrop-blur-md p-1.5 rounded-full border border-white/80 shadow-soft-pill">
+                <!-- Inner scrollable container for primary links on small screens -->
+                <div class="flex items-center gap-1 overflow-x-auto scrollbar-none max-w-[calc(100vw-360px)] lg:max-w-none pr-1">
+                    <a href="/" class="@navClass("/")">Dashboard</a>
+                    <a href="/Employees" class="@navClass("/employees")">Kepegawaian</a>
+                    <a href="/Attendance" class="@navClass("/attendance")">Absensi</a>
+                    <a href="/Leaves" class="@navClass("/leaves")">Cuti</a>
+                    <a href="/Overtime" class="@navClass("/overtime")">Lembur</a>
+                    <a href="/Medical" class="@navClass("/medical")">Medis</a>
+                    <a href="/Payroll" class="@navClass("/payroll")">Payroll</a>
+                    <a href="/Approvals" class="@navClass("/approvals")">Persetujuan</a>
+                </div>
+                
+                <!-- Overflow Menu Dropdown (Outside the scrollable div so it is NEVER clipped!) -->
+                <div class="relative shrink-0" id="navLainnyaContainer">
+                    <button type="button" id="navLainnyaBtn" onclick="toggleNavLainnya(event)" 
+                            class="@(isLainnyaActive ? "bg-navy-800 text-white font-semibold shadow-sm" : "text-slate-600 hover:text-navy-800 hover:bg-white/60 font-medium") px-3.5 py-2 rounded-full text-xs md:text-sm transition flex items-center gap-1.5 cursor-pointer select-none">
+                        <span>Lainnya</span>
+                        <svg id="navLainnyaChevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div id="navLainnyaDropdown" class="absolute right-0 top-full mt-2 w-72 bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/90 py-3 px-1.5 hidden z-[100] max-h-[75vh] overflow-y-auto">
+                        <div class="px-3.5 py-1 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Modul Operasional</div>
+                        <a href="/Reimbursement" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/reimbursement") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">💳</span> <span>Reimbursement & SPPD</span>
+                        </a>
+                        <a href="/Loans" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/loans") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">💰</span> <span>Pinjaman & Kasbon</span>
+                        </a>
+                        <a href="/Performance" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath == "/performance" ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">📈</span> <span>Penilaian Kinerja (KPI)</span>
+                        </a>
+                        <a href="/Performance/Review" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/performance/review") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">⭐</span> <span>Review Kinerja Atasan</span>
+                        </a>
+                        <a href="/Recruitment" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/recruitment") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">🎯</span> <span>Perekrutan & Onboarding</span>
+                        </a>
+                        <a href="/Training" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/training") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">🎓</span> <span>Pelatihan & Sertifikasi</span>
+                        </a>
+                        <a href="/Documents" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/documents") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">📁</span> <span>Pusat Dokumen Digital</span>
+                        </a>
+                        <a href="/Assets" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/assets") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">💻</span> <span>Inventaris Aset</span>
+                        </a>
+                        <a href="/Employees/OrgChart" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/employees/orgchart") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">🌳</span> <span>Struktur Organisasi</span>
+                        </a>
+
+                        <div class="my-2 border-t border-slate-200/60"></div>
+                        <div class="px-3.5 py-1 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Eksekutif & Governance</div>
+
+                        <a href="/Announcements" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/announcements") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">📢</span> <span>Pengumuman Perusahaan</span>
+                        </a>
+                        <a href="/Reports" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/reports") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">📊</span> <span>HR Analytics & Rekap Laporan</span>
+                        </a>
+                        <a href="/Payroll/Periods" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold @(currentPath.StartsWith("/payroll/periods") ? "bg-brand-blue/10 text-brand-blue font-bold" : "text-slate-700 hover:bg-slate-100/70 hover:text-brand-blue") transition">
+                            <span class="text-base">🗓️</span> <span>Periode Penggajian & Cut-Off</span>
+                        </a>
+                        <a href="/Admin" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold @(currentPath.StartsWith("/admin") ? "bg-rose-100 text-rose-800" : "text-rose-700 hover:bg-rose-50") transition">
+                            <span class="text-base">⚙️</span> <span>Panel Super Admin & RBAC</span>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Right Controls: Role Switcher & Profile -->
+            <div class="flex items-center gap-2.5">
+                
+                <!-- Role Switcher Dropdown (Simulation Tool) -->
+                <form id="roleSwitcherForm" method="post" action="/api/auth/switch-user" class="relative">
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <select name="username" onchange="this.form.submit()" 
+                            class="appearance-none bg-white/80 hover:bg-white text-navy-800 font-semibold text-xs md:text-sm px-4 py-2.5 pr-8 rounded-full border border-white/80 shadow-soft-pill cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition">
+                        <option value="nixtio" selected="@(CurrentUser.CurrentUsername == "nixtio")">👨‍💻 Role: Staff (Nixtio)</option>
+                        <option value="rian.kadep" selected="@(CurrentUser.CurrentUsername == "rian.kadep")">👔 Role: Kadep IT (Rian)</option>
+                        <option value="hendra.hrd" selected="@(CurrentUser.CurrentUsername == "hendra.hrd")">📋 Role: Admin HRD (Hendra)</option>
+                        <option value="aiko.ceo" selected="@(CurrentUser.CurrentUsername == "aiko.ceo")">🏛️ Role: Direksi (Aiko)</option>
+                        <option value="admin" selected="@(CurrentUser.CurrentUsername == "admin")">⚙️ Role: Super Admin</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </form>
+
+                <!-- Search Pill Button -->
+                <button title="Pencarian Cepat" class="w-10 h-10 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-slate-600 hover:text-navy-800 border border-white/80 shadow-soft-pill transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </button>
+
+                <!-- Notification Bell Button with live badge -->
+                @{
+                    int unreadCount = 0;
+                    try {
+                        unreadCount = DbContext.Notifications.Count(n => n.UserId == CurrentUser.CurrentUserId && !n.IsRead);
+                    } catch {}
+                }
+                <a href="/Notifications" title="Pusat Notifikasi" class="relative w-10 h-10 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-slate-600 hover:text-navy-800 border border-white/80 shadow-soft-pill transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    @if (unreadCount > 0)
+                    {
+                        <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white font-extrabold text-[10px] flex items-center justify-center shadow-sm animate-pulse">
+                            @unreadCount
+                        </span>
+                    }
+                </a>
+
+                <!-- Profile Badge Pill -->
+                <div class="flex items-center gap-2 bg-white/80 pl-2 pr-3 py-1.5 rounded-full border border-white/80 shadow-soft-pill">
+                    <div class="w-7 h-7 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs font-bold">
+                        @(CurrentUser.CurrentEmployee?.FullName?.Substring(0, 1) ?? "A")
+                    </div>
+                    <span class="text-xs font-bold text-navy-800 hidden sm:inline">
+                        @(CurrentUser.CurrentEmployee?.FullName?.Split(' ')[0] ?? CurrentUser.CurrentUsername)
+                    </span>
+                </div>
+
+                <!-- Logout Button Pill -->
+                <a href="/Logout" title="Keluar / Logout Sesi" onclick="return confirm('Apakah Anda yakin ingin keluar dari sistem?')" 
+                   class="w-10 h-10 rounded-full bg-rose-50/80 hover:bg-rose-100 flex items-center justify-center text-rose-600 hover:text-rose-800 border border-rose-200/60 shadow-soft-pill transition group">
+                    <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                </a>
+            </div>
+
+        </header>
+
+        <!-- MAIN BODY CONTENT INJECTION -->
+        <main class="w-full">
+            @RenderBody()
+        </main>
+
+        <!-- FOOTER & SYSTEM BADGE -->
+        <footer class="pt-4 border-t border-slate-200/50 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-3">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Enterprise HRIS Core v1.0.0 (.NET 10 LTS + SQLite)</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>Role Aktif: <strong class="text-navy-800">@CurrentUser.CurrentRole</strong></span>
+                <span>Pegawai: <strong class="text-navy-800">@(CurrentUser.CurrentEmployee?.FullName ?? CurrentUser.CurrentUsername)</strong></span>
+                <span class="text-slate-400">© 2026 Enterprise Integrated HCM</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- GLOBAL SCRIPTS: NAVBAR OVERFLOW & ACCESSIBILITY -->
+    <script>
+        function toggleNavLainnya(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            const dropdown = document.getElementById('navLainnyaDropdown');
+            const chevron = document.getElementById('navLainnyaChevron');
+            if (dropdown) {
+                const isHidden = dropdown.classList.contains('hidden');
+                if (isHidden) {
+                    dropdown.classList.remove('hidden');
+                    if (chevron) chevron.classList.add('rotate-180');
+                } else {
+                    dropdown.classList.add('hidden');
+                    if (chevron) chevron.classList.remove('rotate-180');
+                }
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const container = document.getElementById('navLainnyaContainer');
+            const dropdown = document.getElementById('navLainnyaDropdown');
+            const chevron = document.getElementById('navLainnyaChevron');
+            if (container && dropdown && !container.contains(e.target)) {
+                dropdown.classList.add('hidden');
+                if (chevron) chevron.classList.remove('rotate-180');
+            }
+        });
+
+        // Close on ESC key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const dropdown = document.getElementById('navLainnyaDropdown');
+                const chevron = document.getElementById('navLainnyaChevron');
+                if (dropdown && !dropdown.classList.contains('hidden')) {
+                    dropdown.classList.add('hidden');
+                    if (chevron) chevron.classList.remove('rotate-180');
+                }
+            }
+        });
+
+        // Smooth desktop hover behavior
+        document.addEventListener('DOMContentLoaded', function() {
+            const container = document.getElementById('navLainnyaContainer');
+            const dropdown = document.getElementById('navLainnyaDropdown');
+            const chevron = document.getElementById('navLainnyaChevron');
+            let hoverTimeout;
+
+            if (container && dropdown) {
+                container.addEventListener('mouseenter', function() {
+                    clearTimeout(hoverTimeout);
+                    dropdown.classList.remove('hidden');
+                    if (chevron) chevron.classList.add('rotate-180');
+                });
+                container.addEventListener('mouseleave', function() {
+                    hoverTimeout = setTimeout(function() {
+                        dropdown.classList.add('hidden');
+                        if (chevron) chevron.classList.remove('rotate-180');
+                    }, 250);
+                });
+            }
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

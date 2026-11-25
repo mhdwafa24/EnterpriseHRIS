@@ -1,0 +1,154 @@
+@page
+@model EnterpriseHRIS.Pages.Approvals.IndexModel
+@{
+    ViewData["Title"] = "Pusat Persetujuan & Delegasi (Approval Center)";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Pusat Persetujuan Berjenjang (Hierarchical Approval)</h1>
+            <p class="text-xs text-slate-500 mt-1">Alur approval otomatis multi-level: Staff → Kepala Departemen → HRD / Direksi. Dilengkapi proteksi anti-approval mandiri.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 shadow-soft-pill">
+                Menunggu Tindakan Anda: @Model.PendingApprovals.Count Pengajuan
+            </span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200") text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- PENDING APPROVALS REQUIRING USER'S ACTION -->
+    <div class="bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-navy-800 text-base">Kotak Masuk Persetujuan Anda (Action Required)</h2>
+            <span class="text-xs text-slate-400">Masuk sebagai: <strong>@(Model.CurrentEmp?.FullName ?? "User")</strong> (@Model.Role)</span>
+        </div>
+
+        @if (!Model.PendingApprovals.Any())
+        {
+            <div class="py-8 flex flex-col items-center justify-center text-center text-slate-400 gap-2">
+                <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="text-sm font-semibold">Tidak ada pengajuan yang membutuhkan tindakan Anda saat ini.</span>
+                <span class="text-xs text-slate-400">Gunakan fitur switch role di pojok kanan atas untuk menguji alur approver lain!</span>
+            </div>
+        }
+        else
+        {
+            <div class="flex flex-col gap-4">
+                @foreach (var app in Model.PendingApprovals)
+                {
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-brand-soft text-brand-blue flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+                                @app.DocumentType.Substring(0, 1)
+                            </div>
+                            <div class="flex flex-col">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-extrabold text-navy-800 text-sm">@app.DocumentNumber</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-navy-800 text-white">@app.DocumentType</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Tahap @app.CurrentStep: @app.Status</span>
+                                </div>
+                                <span class="text-xs text-navy-800 font-bold mt-1">Pemohon: @app.Applicant.FullName (@app.Applicant.Position?.Title)</span>
+                                <span class="text-[11px] text-slate-500">Departemen: @app.Applicant.Department.Name | Diajukan pada: @app.CreatedAt.ToString("dd MMM yyyy, HH:mm") WIB</span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <form method="post" asp-page-handler="Decide" class="inline">
+                                <input type="hidden" name="instanceId" value="@app.Id" />
+                                <input type="hidden" name="action" value="Approved" />
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                                    ✓ Setujui (Approve)
+                                </button>
+                            </form>
+
+                            <form method="post" asp-page-handler="Decide" class="inline">
+                                <input type="hidden" name="instanceId" value="@app.Id" />
+                                <input type="hidden" name="action" value="RevisionRequested" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+                                    Minta Revisi
+                                </button>
+                            </form>
+
+                            <form method="post" asp-page-handler="Decide" class="inline">
+                                <input type="hidden" name="instanceId" value="@app.Id" />
+                                <input type="hidden" name="action" value="Rejected" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                                    ✕ Tolak
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+
+    <!-- ALL APPROVALS LOG & TIMELINE -->
+    <div class="bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+        <h3 class="font-extrabold text-navy-800 text-base">Semua Riwayat Log Persetujuan Sistem</h3>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                        <th class="py-3 px-3">No. Dokumen</th>
+                        <th class="py-3 px-3">Modul</th>
+                        <th class="py-3 px-3">Pemohon</th>
+                        <th class="py-3 px-3">Status Terkini</th>
+                        <th class="py-3 px-3">Tanggal Pengajuan</th>
+                        <th class="py-3 px-3">Histori Keputusan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var a in Model.AllApprovals)
+                    {
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3 px-3 font-bold text-navy-800">@a.DocumentNumber</td>
+                            <td class="py-3 px-3 font-semibold text-slate-700">@a.DocumentType</td>
+                            <td class="py-3 px-3">
+                                <span class="font-bold text-navy-800">@a.Applicant.FullName</span>
+                                <div class="text-[10px] text-slate-400">@a.Applicant.Department.Name</div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(a.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : (a.Status == ApprovalStatus.Rejected ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"))">
+                                    @a.Status
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-slate-500">@a.CreatedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                            <td class="py-3 px-3">
+                                @if (a.Histories.Any())
+                                {
+                                    <div class="flex flex-col gap-1">
+                                        @foreach (var h in a.Histories)
+                                        {
+                                            <span class="text-[10px] text-slate-600">
+                                                <strong>@h.Approver.FullName</strong>: <span class="font-semibold text-navy-800">@h.Action</span> (@h.ActionTimestamp.ToString("dd/MM HH:mm"))
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-[10px] text-slate-400">Menunggu tindakan pertama</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

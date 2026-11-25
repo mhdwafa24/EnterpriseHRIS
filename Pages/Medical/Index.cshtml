@@ -1,0 +1,168 @@
+@page
+@model EnterpriseHRIS.Pages.Medical.IndexModel
+@{
+    ViewData["Title"] = "Medical Benefit & Claim Ledger";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Manajemen Klaim & Buku Besar Medis</h1>
+            <p class="text-xs text-slate-500 mt-1">Pengelolaan plafon kesehatan, reservasi saldo real-time anti-overclaim, dan proteksi berkas medis.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-navy-800 border border-white shadow-soft-pill">
+                Polis: @(Model.Entitlement?.MedicalPolicy?.Name ?? "Standar")
+            </span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200") text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- Medical Balance Ledger 4-Pillars -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        
+        <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-2">
+            <span class="text-xs font-bold text-slate-400">Total Plafon Tahunan</span>
+            <span class="text-2xl font-black text-navy-800">Rp @((Model.Entitlement?.AnnualLimit ?? 0m).ToString("N0"))</span>
+            <span class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Periode @(Model.Entitlement?.PeriodYear ?? 2026)</span>
+        </div>
+
+        <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-2">
+            <span class="text-xs font-bold text-slate-400">Plafon Terpakai (Disetujui)</span>
+            <span class="text-2xl font-black text-rose-600">Rp @((Model.Entitlement?.UsedAmount ?? 0m).ToString("N0"))</span>
+            <span class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Klaim disetujui & dibayar</span>
+        </div>
+
+        <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-2">
+            <span class="text-xs font-bold text-slate-400">Reservasi Pending</span>
+            <span class="text-2xl font-black text-amber-500">Rp @((Model.Entitlement?.ReservedAmount ?? 0m).ToString("N0"))</span>
+            <span class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Terkunci dalam proses approval</span>
+        </div>
+
+        <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-2">
+            <span class="text-xs font-bold text-slate-400">Sisa Saldo Bersih Tersedia</span>
+            <span class="text-2xl font-black text-emerald-600">Rp @((Model.Entitlement?.RemainingBalance ?? 0m).ToString("N0"))</span>
+            <span class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Bebas diajukan</span>
+        </div>
+
+    </div>
+
+    <!-- Layout Grid: Form Submit & Claim History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Form Pengajuan Klaim Medis (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Ajukan Klaim Pengobatan</h3>
+
+            <form method="post" asp-page-handler="SubmitClaim" class="flex flex-col gap-3 text-xs">
+                
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Nama Pasien</label>
+                    <input type="text" asp-for="PatientName" placeholder="Nama pasien yang berobat" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Hubungan Pasien</label>
+                        <select asp-for="PatientRelationship" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium">
+                            <option value="Diri Sendiri">Diri Sendiri</option>
+                            <option value="Istri / Suami">Istri / Suami</option>
+                            <option value="Anak">Anak</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Kategori Pelayanan</label>
+                        <select asp-for="Category" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium">
+                            <option value="RawatJalan">Rawat Jalan</option>
+                            <option value="RawatInap">Rawat Inap</option>
+                            <option value="Gigi">Perawatan Gigi</option>
+                            <option value="Kacamata">Kacamata & Mata</option>
+                            <option value="Obat">Pembelian Obat</option>
+                            <option value="Laboratorium">Tes Laboratorium</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Tanggal Pelayanan</label>
+                        <input type="date" asp-for="ServiceDate" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Nominal Kuitansi (Rp)</label>
+                        <input type="number" step="1000" asp-for="ReceiptAmount" placeholder="Contoh: 450000" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold" required />
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Fasilitas Kesehatan / RS / Klinik</label>
+                    <input type="text" asp-for="HealthcareFacility" placeholder="RS Siloam / Klinik Kimia Farma" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-brand-blue hover:bg-brand-hover text-white font-bold text-xs shadow-md transition">
+                    Kirim Klaim Pengobatan
+                </button>
+            </form>
+        </div>
+
+        <!-- Tabel Riwayat Klaim Medis (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Riwayat Klaim Kesehatan Anda</h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-3 px-3">No. Klaim</th>
+                            <th class="py-3 px-3">Pasien</th>
+                            <th class="py-3 px-3">Kategori</th>
+                            <th class="py-3 px-3">Faskes</th>
+                            <th class="py-3 px-3">Nominal</th>
+                            <th class="py-3 px-3">Status Approval</th>
+                            <th class="py-3 px-3">Pembayaran</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var c in Model.Claims)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">@c.ClaimNumber</td>
+                                <td class="py-3 px-3">
+                                    <div class="flex flex-col">
+                                        <span class="font-bold text-navy-800">@c.PatientName</span>
+                                        <span class="text-[10px] text-slate-400">@c.PatientRelationship</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3 font-medium text-slate-700">@c.Category</td>
+                                <td class="py-3 px-3 text-slate-500">@c.HealthcareFacility</td>
+                                <td class="py-3 px-3 font-extrabold text-navy-800">
+                                    Rp @c.TotalReceiptAmount.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(c.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : (c.Status == ApprovalStatus.Rejected ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"))">
+                                        @c.Status
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(c.PaymentStatus == PaymentStatus.Paid ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700")">
+                                        @c.PaymentStatus
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>

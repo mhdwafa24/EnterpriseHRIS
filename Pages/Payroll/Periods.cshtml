@@ -1,0 +1,161 @@
+@page
+@model EnterpriseHRIS.Pages.Payroll.PeriodsModel
+@{
+    ViewData["Title"] = "Manajemen Periode Penggajian & Cut-Off";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Payroll Governance
+                </span>
+                <span class="text-xs font-medium text-slate-500">Cut-Off & Finalisasi Anti-Tamper</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Manajemen Periode Penggajian</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Penetapan jadwal cut-off bulanan, tanggal transfer bank, dan mekanisme penguncian anti-manipulasi data.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/Payroll" class="px-4 py-2 rounded-2xl bg-white/80 hover:bg-white text-navy-800 text-xs font-bold border border-white shadow-soft-card transition">
+                ← Kembali ke Slip & Payroll Engine
+            </a>
+            @if (Model.CanManagePeriod)
+            {
+                <button onclick="document.getElementById('newPeriodModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-2xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold shadow-soft-pill transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Buka Periode Baru
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl text-sm font-semibold flex items-center justify-between @(Model.AlertSuccess ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200")">
+            <span>@Model.AlertMessage</span>
+            <button onclick="this.parentElement.remove()" class="text-xs underline ml-4">Tutup</button>
+        </div>
+    }
+
+    <!-- Modal Form Buka Periode Baru -->
+    <div id="newPeriodModal" class="hidden fixed inset-0 bg-navy-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-white flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-navy-800">Buka Periode Penggajian Baru</h3>
+                <button onclick="document.getElementById('newPeriodModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+            </div>
+            <form method="post" asp-page-handler="Create" class="flex flex-col gap-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kode Periode</label>
+                        <input type="text" name="periodCode" required placeholder="PR-202611" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Periode</label>
+                        <input type="text" name="periodName" required placeholder="November 2026" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Mulai</label>
+                        <input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-01")" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Akhir</label>
+                        <input type="date" name="endDate" value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-01")" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Cut-Off</label>
+                        <input type="date" name="cutOffDate" value="@DateTime.Today.ToString("yyyy-MM-20")" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Pembayaran (Gajian)</label>
+                        <input type="date" name="paymentDate" value="@DateTime.Today.ToString("yyyy-MM-25")" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:outline-none" />
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('newPeriodModal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-brand-blue text-white text-xs font-bold transition shadow-soft-pill">
+                        Buat Periode Baru
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table of Payroll Periods -->
+    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+        <h3 class="text-base font-bold text-navy-800 mb-4">Daftar Periode Penggajian</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                        <th class="py-3 px-3">Kode & Nama Periode</th>
+                        <th class="py-3 px-3">Rentang Periode</th>
+                        <th class="py-3 px-3">Tgl Cut-Off</th>
+                        <th class="py-3 px-3">Tgl Pembayaran</th>
+                        <th class="py-3 px-3">Total Karyawan Dihitung</th>
+                        <th class="py-3 px-3">Status Penguncian</th>
+                        <th class="py-3 px-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                    @foreach (var period in Model.Periods)
+                    {
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="py-3 px-3">
+                                <div class="font-bold text-navy-800 text-sm">@period.Name</div>
+                                <div class="text-[11px] font-mono text-brand-blue">@period.PeriodCode</div>
+                            </td>
+                            <td class="py-3 px-3 text-[11px] font-mono text-slate-500">
+                                @period.StartDate.ToString("dd MMM yyyy") - @period.EndDate.ToString("dd MMM yyyy")
+                            </td>
+                            <td class="py-3 px-3 font-mono font-bold text-slate-800">
+                                @period.CutOffDate.ToString("dd MMMM yyyy")
+                            </td>
+                            <td class="py-3 px-3 font-mono font-bold text-emerald-600">
+                                @period.PaymentDate.ToString("dd MMMM yyyy")
+                            </td>
+                            <td class="py-3 px-3 font-bold text-navy-800">
+                                @period.Calculations.Count Karyawan
+                            </td>
+                            <td class="py-3 px-3">
+                                @if (period.IsLocked)
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        🔒 Terkunci (Final)
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        🔓 Terbuka (Draf)
+                                    </span>
+                                }
+                            </td>
+                            <td class="py-3 px-3 text-right">
+                                @if (Model.CanManagePeriod)
+                                {
+                                    <form method="post" asp-page-handler="ToggleLock" onsubmit="return confirm('Ubah status penguncian periode ini?')">
+                                        <input type="hidden" name="periodId" value="@period.Id" />
+                                        <button type="submit" class="text-[11px] font-bold px-3 py-1.5 rounded-xl @(period.IsLocked ? "bg-amber-50 text-amber-700 hover:bg-amber-100" : "bg-rose-50 text-rose-700 hover:bg-rose-100") transition">
+                                            @(period.IsLocked ? "Buka Kunci" : "Kunci Periode (Final)")
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

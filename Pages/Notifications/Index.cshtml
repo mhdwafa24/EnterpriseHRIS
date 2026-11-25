@@ -1,0 +1,128 @@
+@page
+@model EnterpriseHRIS.Pages.Notifications.IndexModel
+@{
+    ViewData["Title"] = "Pusat Notifikasi";
+}
+
+<div class="flex flex-col gap-6 max-w-4xl mx-auto w-full">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-50 text-rose-600 border border-rose-200">
+                    Live Alerts
+                </span>
+                <span class="text-xs font-medium text-slate-500">In-App Notification Center</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Pusat Notifikasi & Aktivitas</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Pemberitahuan persetujuan dokumen, informasi HR, dan pembaruan sistem secara langsung.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            @if (Model.UnreadCount > 0)
+            {
+                <form method="post" asp-page-handler="MarkAllRead">
+                    <button type="submit" class="px-4 py-2 rounded-2xl bg-white/80 hover:bg-white text-navy-800 text-xs font-bold border border-white shadow-soft-card flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Tandai Semua Dibaca
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <a href="/Notifications" class="px-4 py-2 rounded-full text-xs font-bold @(string.IsNullOrEmpty(Model.SelectedType) ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            Semua (@Model.Notifications.Count)
+        </a>
+        <a href="/Notifications?type=unread" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedType == "unread" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            Belum Dibaca (@Model.UnreadCount)
+        </a>
+        <a href="/Notifications?type=Approval" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedType == "Approval" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            ⚖️ Persetujuan
+        </a>
+        <a href="/Notifications?type=Info" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedType == "Info" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            ℹ️ Informasi
+        </a>
+        <a href="/Notifications?type=Success" class="px-4 py-2 rounded-full text-xs font-bold @(Model.SelectedType == "Success" ? "bg-navy-800 text-white" : "bg-white text-slate-600 hover:text-navy-800") shadow-soft-pill transition">
+            ✅ Sukses
+        </a>
+    </div>
+
+    <!-- Notification Feed Cards -->
+    <div class="flex flex-col gap-3">
+        @if (!Model.Notifications.Any())
+        {
+            <div class="bg-white/80 backdrop-blur-md rounded-3xl p-12 text-center border border-white/80 shadow-soft-card">
+                <div class="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center mx-auto text-2xl text-slate-400 mb-3">
+                    🔔
+                </div>
+                <h3 class="text-base font-bold text-navy-800">Tidak Ada Notifikasi</h3>
+                <p class="text-xs text-slate-500 mt-1">Anda sudah melihat seluruh pembaruan sistem dan pengumuman terbaru.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var notif in Model.Notifications)
+            {
+                var bgStyle = notif.IsRead ? "bg-white/60 text-slate-600 border-white/70" : "bg-white/95 text-navy-800 border-brand-blue/30 shadow-soft-card";
+                var badgeClass = notif.Type switch
+                {
+                    "Approval" => "bg-blue-50 text-brand-blue border-blue-200",
+                    "Success" => "bg-emerald-50 text-emerald-700 border-emerald-200",
+                    "Warning" => "bg-amber-50 text-amber-700 border-amber-200",
+                    _ => "bg-slate-100 text-slate-700 border-slate-200"
+                };
+
+                <div class="rounded-3xl p-5 border @bgStyle backdrop-blur-md flex items-start justify-between gap-4 transition hover:border-slate-300">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-2xl flex-shrink-0 flex items-center justify-center text-lg @badgeClass border">
+                            @if (notif.Type == "Approval") { <span>⚖️</span> }
+                            else if (notif.Type == "Success") { <span>✅</span> }
+                            else if (notif.Type == "Warning") { <span>⚠️</span> }
+                            else { <span>ℹ️</span> }
+                        </div>
+                        <div class="flex flex-col">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider @badgeClass border">
+                                    @notif.Type
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-mono">
+                                    @notif.CreatedAt.ToString("dd MMM yyyy, HH:mm")
+                                </span>
+                                @if (!notif.IsRead)
+                                {
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                }
+                            </div>
+                            <h4 class="text-sm font-bold text-navy-800 mt-1">@notif.Title</h4>
+                            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">@notif.Message</p>
+
+                            @if (!string.IsNullOrEmpty(notif.LinkUrl))
+                            {
+                                <div class="mt-2.5">
+                                    <a href="@notif.LinkUrl" class="inline-flex items-center gap-1 text-xs font-bold text-brand-blue hover:text-navy-800 transition">
+                                        Lihat Rincian Modul
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (!notif.IsRead)
+                    {
+                        <form method="post" asp-page-handler="MarkRead">
+                            <input type="hidden" name="notificationId" value="@notif.Id" />
+                            <button type="submit" title="Tandai Sudah Dibaca" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                                Tandai Dibaca
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+        }
+    </div>
+
+</div>

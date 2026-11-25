@@ -1,0 +1,362 @@
+@page
+@model EnterpriseHRIS.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "HR Analytics & Rekapitulasi Laporan";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-brand-soft text-brand-blue border border-brand-blue/20">
+                    Business Intelligence
+                </span>
+                <span class="text-xs font-medium text-slate-500">Eksekutif & HR Reporting</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">HR Analytics & Pusat Laporan</h1>
+            <p class="text-sm text-slate-600 mt-0.5">Analisis komprehensif demografi, absensi, utilitas lembur, pembukuan payroll, dan benefit kesehatan.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 font-medium hidden md:inline">Ekspor Cepat:</span>
+            <a asp-page-handler="ExportEmployees" class="px-3.5 py-2 rounded-2xl bg-white/80 hover:bg-white text-navy-800 text-xs font-bold border border-white shadow-soft-card flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                CSV Pegawai
+            </a>
+            <a asp-page-handler="ExportPayroll" class="px-3.5 py-2 rounded-2xl bg-white/80 hover:bg-white text-navy-800 text-xs font-bold border border-white shadow-soft-card flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 text-brand-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                CSV Payroll
+            </a>
+        </div>
+    </div>
+
+    <!-- 4-Pillar Stat Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Headcount</span>
+            <div class="text-2xl md:text-3xl font-black text-navy-800 mt-2">@Model.TotalHeadcount</div>
+            <span class="text-xs text-slate-500 mt-1">Karyawan Aktif</span>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Payroll Expenditure</span>
+            <div class="text-xl md:text-2xl font-black text-emerald-600 mt-2">Rp @Model.TotalPayrollExpenditure.ToString("N0")</div>
+            <span class="text-xs text-slate-500 mt-1">Total Take Home Pay</span>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Jam Lembur</span>
+            <div class="text-2xl md:text-3xl font-black text-amber-600 mt-2">@Model.TotalOvertimeHours.ToString("N1") Jam</div>
+            <span class="text-xs text-slate-500 mt-1">Realisasi Kepmenaker</span>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white/80 shadow-soft-card flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Klaim Medis Terpakai</span>
+            <div class="text-xl md:text-2xl font-black text-brand-blue mt-2">Rp @Model.TotalMedicalClaimsUsed.ToString("N0")</div>
+            <span class="text-xs text-slate-500 mt-1">Buku Besar Kesehatan</span>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-3 overflow-x-auto">
+        <button onclick="switchReportTab('payroll')" id="tab-btn-payroll" class="px-4 py-2 rounded-full text-xs font-bold bg-navy-800 text-white shadow-soft-pill transition">
+            💰 Laporan Payroll & PPh 21 TER
+        </button>
+        <button onclick="switchReportTab('attendance')" id="tab-btn-attendance" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition">
+            ⏱️ Rekapitulasi Presensi
+        </button>
+        <button onclick="switchReportTab('overtime')" id="tab-btn-overtime" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition">
+            ⚡ Laporan Lembur Kemenaker
+        </button>
+        <button onclick="switchReportTab('medical')" id="tab-btn-medical" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition">
+            🏥 Analitik Plafon Medis
+        </button>
+    </div>
+
+    <!-- TAB 1: PAYROLL SUMMARY REPORT -->
+    <div id="tab-report-payroll" class="flex flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Rekapitulasi Penggajian & Potongan Pajak / BPJS</h3>
+                    <p class="text-xs text-slate-500">Rincian komponen gaji bruto, tarif efektif PPh 21 TER (PP 58/2023), iuran BPJS, dan take-home pay.</p>
+                </div>
+                <a asp-page-handler="ExportPayroll" class="px-4 py-2 rounded-xl bg-navy-800 text-white hover:bg-brand-blue text-xs font-bold transition flex items-center gap-1.5 shadow-soft-pill">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Unduh CSV Lengkap
+                </a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Karyawan & NIK</th>
+                            <th class="py-3 px-3">Departemen</th>
+                            <th class="py-3 px-3 text-right">Gaji Pokok</th>
+                            <th class="py-3 px-3 text-right">Tunjangan</th>
+                            <th class="py-3 px-3 text-right">Lembur</th>
+                            <th class="py-3 px-3 text-right">BPJS (Kes/TK)</th>
+                            <th class="py-3 px-3 text-right">PPh 21 TER</th>
+                            <th class="py-3 px-3 text-right">Take Home Pay</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var p in Model.PayrollCalculations)
+                        {
+                            var totalTunjangan = p.PositionAllowance + p.TransportAllowance + p.MealAllowance;
+                            var totalBpjsKaryawan = p.BpjsKesehatanEmployee + p.BpjsTkJhtEmployee + p.BpjsTkJpEmployee;
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3">
+                                    <div class="font-bold text-navy-800">@p.Employee.FullName</div>
+                                    <div class="text-[11px] text-slate-400">@p.Employee.Nik</div>
+                                </td>
+                                <td class="py-3 px-3 text-slate-600">
+                                    @p.Employee.Department.Name
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono">
+                                    Rp @p.BasicSalary.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-600">
+                                    Rp @totalTunjangan.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-amber-600">
+                                    Rp @p.OvertimePay.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-rose-600">
+                                    -Rp @totalBpjsKaryawan.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-rose-600">
+                                    -Rp @p.Pph21Amount.ToString("N0") <span class="text-[10px] text-slate-400">(@p.Pph21Rate%)</span>
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 text-sm">
+                                    Rp @p.NetTakeHomePay.ToString("N0")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: ATTENDANCE RECAP -->
+    <div id="tab-report-attendance" class="hidden flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Log Kehadiran & Rekap Kedisiplinan</h3>
+                    <p class="text-xs text-slate-500">Pencatatan jam masuk, pulang, durasi kerja, dan indikator keterlambatan (Grace Period).</p>
+                </div>
+                <a asp-page-handler="ExportAttendance" class="px-4 py-2 rounded-xl bg-navy-800 text-white hover:bg-brand-blue text-xs font-bold transition flex items-center gap-1.5 shadow-soft-pill">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Unduh CSV Presensi
+                </a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Tanggal</th>
+                            <th class="py-3 px-3">Nama Pegawai</th>
+                            <th class="py-3 px-3">Shift</th>
+                            <th class="py-3 px-3">Masuk - Pulang</th>
+                            <th class="py-3 px-3">Terlambat</th>
+                            <th class="py-3 px-3">Jam Efektif</th>
+                            <th class="py-3 px-3">Tipe</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var att in Model.AttendanceRecords)
+                        {
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3 font-mono text-slate-500 text-[11px]">
+                                    @att.WorkDate.ToString("yyyy-MM-dd")
+                                </td>
+                                <td class="py-3 px-3 font-bold text-navy-800">
+                                    @att.Employee.FullName
+                                </td>
+                                <td class="py-3 px-3 text-slate-600">
+                                    @att.Shift.Name
+                                </td>
+                                <td class="py-3 px-3 font-mono font-bold text-slate-800">
+                                    @(att.ClockInTime?.ToString("HH:mm") ?? "--:--") - @(att.ClockOutTime?.ToString("HH:mm") ?? "--:--")
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if (att.LateMinutes > 0)
+                                    {
+                                        <span class="text-rose-600 font-bold">@att.LateMinutes mnt</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-emerald-600 font-bold">Tepat Waktu</span>
+                                    }
+                                </td>
+                                <td class="py-3 px-3 font-mono text-brand-blue font-bold">
+                                    @att.WorkHours.ToString("0.0") Jam
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if (att.IsWfh)
+                                    {
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-brand-blue">WFH</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">WFO</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: OVERTIME REPORT -->
+    <div id="tab-report-overtime" class="hidden flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Realisasi Jam & Biaya Lembur (Kepmenaker 102/2004)</h3>
+                    <p class="text-xs text-slate-500">Kalkulasi upah per jam 1/173 dengan tier multiplier 1.5x, 2.0x, 3.0x, 4.0x.</p>
+                </div>
+                <a asp-page-handler="ExportOvertime" class="px-4 py-2 rounded-xl bg-navy-800 text-white hover:bg-brand-blue text-xs font-bold transition flex items-center gap-1.5 shadow-soft-pill">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Unduh CSV Lembur
+                </a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">No. Pengajuan</th>
+                            <th class="py-3 px-3">Karyawan</th>
+                            <th class="py-3 px-3">Tanggal</th>
+                            <th class="py-3 px-3">Kategori</th>
+                            <th class="py-3 px-3">Durasi Fisik</th>
+                            <th class="py-3 px-3">Jam Pengali</th>
+                            <th class="py-3 px-3 text-right">Estimasi Biaya</th>
+                            <th class="py-3 px-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var o in Model.OvertimeRequests)
+                        {
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3 font-mono font-bold text-navy-800">
+                                    @o.RequestNumber
+                                </td>
+                                <td class="py-3 px-3 font-bold text-slate-800">
+                                    @o.Employee.FullName
+                                </td>
+                                <td class="py-3 px-3 text-slate-500 font-mono">
+                                    @o.OvertimeDate.ToString("yyyy-MM-dd")
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if (o.IsHoliday)
+                                    {
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700">Hari Libur</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">Hari Kerja</span>
+                                    }
+                                </td>
+                                <td class="py-3 px-3 font-mono">
+                                    @o.PlanHours Jam
+                                </td>
+                                <td class="py-3 px-3 font-mono text-brand-blue font-bold">
+                                    @o.RateMultiplier x
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600">
+                                    Rp @o.CalculatedAmount.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-brand-blue">
+                                        @o.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: MEDICAL BENEFIT ANALYTICS -->
+    <div id="tab-report-medical" class="hidden flex-col gap-4">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-white/80 shadow-soft-card">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-navy-800">Analisis Plafon & Penggunaan Manfaat Kesehatan</h3>
+                    <p class="text-xs text-slate-500">Pemantauan buku besar medical benefit ledger, reservasi klaim berjalan, dan sisa saldo plafon.</p>
+                </div>
+                <a asp-page-handler="ExportMedical" class="px-4 py-2 rounded-xl bg-navy-800 text-white hover:bg-brand-blue text-xs font-bold transition flex items-center gap-1.5 shadow-soft-pill">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Unduh CSV Medis
+                </a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 uppercase tracking-wider text-[11px]">
+                            <th class="py-3 px-3">Karyawan</th>
+                            <th class="py-3 px-3">Kebijakan / Grade</th>
+                            <th class="py-3 px-3 text-right">Plafon Tahunan</th>
+                            <th class="py-3 px-3 text-right">Terpakai</th>
+                            <th class="py-3 px-3 text-right">Reservasi Pending</th>
+                            <th class="py-3 px-3 text-right">Sisa Plafon</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var m in Model.MedicalEntitlements)
+                        {
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3">
+                                    <div class="font-bold text-navy-800">@m.Employee.FullName</div>
+                                    <div class="text-[11px] text-slate-400">@m.Employee.Nik • @m.Employee.Department.Name</div>
+                                </td>
+                                <td class="py-3 px-3 font-semibold text-brand-blue">
+                                    @m.MedicalPolicy.Name
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-800">
+                                    Rp @m.AnnualLimit.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-rose-600">
+                                    Rp @m.UsedAmount.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-amber-600">
+                                    Rp @m.ReservedAmount.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 text-sm">
+                                    Rp @m.RemainingBalance.ToString("N0")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function switchReportTab(tab) {
+        document.getElementById('tab-report-payroll').classList.add('hidden');
+        document.getElementById('tab-report-attendance').classList.add('hidden');
+        document.getElementById('tab-report-overtime').classList.add('hidden');
+        document.getElementById('tab-report-medical').classList.add('hidden');
+
+        document.getElementById('tab-btn-payroll').className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition';
+        document.getElementById('tab-btn-attendance').className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition';
+        document.getElementById('tab-btn-overtime').className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition';
+        document.getElementById('tab-btn-medical').className = 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:text-navy-800 shadow-soft-pill transition';
+
+        document.getElementById('tab-report-' + tab).classList.remove('hidden');
+        document.getElementById('tab-btn-' + tab).className = 'px-4 py-2 rounded-full text-xs font-bold bg-navy-800 text-white shadow-soft-pill transition';
+    }
+</script>

@@ -1,0 +1,565 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Executive Dashboard";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- WELCOME & KPI COUNTERS HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        
+        <!-- Left Greeting & Filter Pills -->
+        <div class="flex flex-col gap-3">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-navy-800 tracking-tight">
+                Welcome in, @(Model.CurrentEmp.FullName.Split(' ')[0])
+            </h1>
+            
+            <!-- Quick Filter Capsule Pills (Direct from Crestio Design) -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button class="px-4 py-1.5 rounded-full text-xs font-semibold bg-navy-800 text-white shadow-soft-pill transition">
+                    All
+                </button>
+                <button class="px-4 py-1.5 rounded-full text-xs font-semibold bg-brand-blue text-white shadow-soft-pill transition">
+                    Interview
+                </button>
+                <button class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white/80 hover:bg-white text-slate-600 border border-white/80 shadow-soft-pill transition">
+                    Hired
+                </button>
+                <button class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white/80 hover:bg-white text-slate-600 border border-white/80 shadow-soft-pill transition">
+                    Departed
+                </button>
+                <button class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white/80 hover:bg-white text-slate-600 border border-white/80 shadow-soft-pill transition">
+                    Contract
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Candidate & Headcount Counters (Direct from Crestio Design) -->
+        <div class="flex items-center gap-6 bg-white/60 backdrop-blur-md px-6 py-3 rounded-[24px] border border-white/80 shadow-soft-pill">
+            
+            <!-- Metric 1: Prescreen -->
+            <div class="flex items-center gap-3">
+                <div class="relative w-8 h-8 flex items-center justify-center">
+                    <svg class="w-8 h-8 transform -rotate-90" viewBox="0 0 36 36">
+                        <path class="text-slate-200" stroke-width="4" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="text-brand-blue" stroke-dasharray="75, 100" stroke-width="4" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="absolute text-[10px] font-bold text-navy-800">92</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xs font-bold text-navy-800">Prescreen</span>
+                    <span class="text-[10px] text-slate-500">Pipeline Aktif</span>
+                </div>
+            </div>
+
+            <div class="w-[1px] h-8 bg-slate-200"></div>
+
+            <!-- Metric 2: Hired -->
+            <div class="flex items-center gap-3">
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-lg font-extrabold text-navy-800">75</span>
+                        <div class="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="w-3/4 h-full bg-emerald-500 rounded-full"></div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-navy-800">Hired</span>
+                </div>
+            </div>
+
+            <div class="w-[1px] h-8 bg-slate-200"></div>
+
+            <!-- Metric 3: Pipelines -->
+            <div class="flex items-center gap-3">
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-lg font-extrabold text-navy-800">315</span>
+                        <div class="w-12 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="w-4/5 h-full bg-brand-blue rounded-full"></div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-navy-800">Pipelines</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- MAIN BENTO-GRID DASHBOARD (3 COLUMNS) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ========================================== -->
+        <!-- COLUMN 1 (LEFT): EMPLOYEE BADGE & DETAILS -->
+        <!-- ========================================== -->
+        <div class="lg:col-span-3 flex flex-col gap-5">
+            
+            <!-- Employee Main Profile Card -->
+            <div class="bg-white rounded-[32px] p-5 shadow-soft-card border border-white/80 flex flex-col gap-4">
+                
+                <!-- Avatar & Verified Badge Container -->
+                <div class="relative w-full aspect-[4/3] rounded-[24px] overflow-hidden bg-gradient-to-b from-sky-100 to-sky-200 flex items-center justify-center border border-white/60">
+                    <img src="/images/avatars/aiko.png" 
+                         onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80'"
+                         alt="@Model.CurrentEmp.FullName" 
+                         class="w-full h-full object-cover" />
+                    
+                    <!-- Overlay Badge at Bottom of photo -->
+                    <div class="absolute bottom-3 left-3 right-3 bg-white/70 backdrop-blur-md px-3 py-2 rounded-2xl border border-white/80 flex items-center justify-between">
+                        <div class="flex flex-col">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-extrabold text-navy-800 text-sm">@Model.CurrentEmp.FullName</span>
+                                <svg class="w-4 h-4 text-brand-blue" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                            </div>
+                            <span class="text-[11px] text-slate-500 font-medium">@(Model.CurrentEmp.Position?.Title ?? "Employee")</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-navy-800 text-white">
+                            @(Model.CurrentEmp.Nik.Replace("EMP-", "ID: "))
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Accordion / Detailed Rows -->
+                <div class="flex flex-col divide-y divide-slate-100 text-xs">
+                    
+                    <!-- Row 1: Pension Contributions -->
+                    <a href="/Payroll" class="py-3 flex items-center justify-between text-navy-800 hover:text-brand-blue transition group">
+                        <span class="font-semibold">Pension contributions</span>
+                        <div class="flex items-center gap-1 text-slate-400 group-hover:text-brand-blue">
+                            <span class="text-[11px] font-medium text-emerald-600">BPJS JP Aktif</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </div>
+                    </a>
+
+                    <!-- Row 2: Devices -->
+                    <div class="py-3 flex flex-col gap-1.5">
+                        <span class="font-semibold text-navy-800">Devices</span>
+                        <div class="flex items-center gap-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+                            <div class="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-slate-700 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-bold text-navy-800 text-[11px]">@(Model.AssignedLaptop?.Asset?.Name ?? "MacBook Air 15\" M3")</span>
+                                <span class="text-[10px] text-slate-400">Assigned device</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Compensation Summary -->
+                    <a href="/Payroll" class="py-3 flex items-center justify-between text-navy-800 hover:text-brand-blue transition group">
+                        <span class="font-semibold">Compensation Summary</span>
+                        <div class="flex items-center gap-1 text-slate-400 group-hover:text-brand-blue">
+                            <span class="text-[11px] font-bold text-navy-800">Rp @(Model.CurrentEmp.BasicSalary.ToString("N0"))</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </div>
+                    </a>
+
+                    <!-- Row 4: Employee Benefits -->
+                    <a href="/Medical" class="py-3 flex items-center justify-between text-navy-800 hover:text-brand-blue transition group">
+                        <span class="font-semibold">Employee Benefits</span>
+                        <div class="flex items-center gap-1 text-slate-400 group-hover:text-brand-blue">
+                            <span class="text-[11px] font-semibold text-brand-blue">
+                                Sisa Rp @((Model.ActiveMedicalEntitlement?.RemainingBalance ?? 15000000m).ToString("N0"))
+                            </span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </div>
+                    </a>
+
+                </div>
+
+            </div>
+
+            <!-- Quick Attendance Action Card (Selfie & GPS) -->
+            <div class="bg-white rounded-[28px] p-5 shadow-soft-card border border-white/80 flex flex-col gap-3">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi Presensi Harian</span>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-500">Status Hari Ini:</span>
+                        <div class="text-sm font-extrabold text-navy-800">
+                            @(Model.TodayAttendance != null ? "Sudah Clock In (" + Model.TodayAttendance.ClockInTime?.ToString("HH:mm") + ")" : "Belum Presensi")
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(Model.TodayAttendance != null ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")">
+                        @(Model.TodayAttendance?.Status.ToString() ?? "Standby")
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-1">
+                    <button onclick="doClockIn()" class="w-full py-2.5 px-3 rounded-2xl bg-brand-blue hover:bg-brand-hover text-white text-xs font-bold shadow-sm transition">
+                        Clock In
+                    </button>
+                    <button onclick="doClockOut()" class="w-full py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-navy-800 text-xs font-bold transition">
+                        Clock Out
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- COLUMN 2 (CENTER): PROGRESS & TIME TRACKER -->
+        <!-- ========================================== -->
+        <div class="lg:col-span-6 flex flex-col gap-5">
+            
+            <!-- Top Row: Progress Bar Chart & Live Circular Time Tracker -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                
+                <!-- Card 1: Progress (Weekly Bar Chart) -->
+                <div class="bg-white rounded-[32px] p-5 shadow-soft-card border border-white/80 flex flex-col justify-between gap-4">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm text-navy-800">Progress</span>
+                        <button class="text-slate-400 hover:text-navy-800">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Number & Badge -->
+                    <div class="flex items-baseline justify-between">
+                        <div class="flex flex-col">
+                            <span class="text-3xl font-extrabold text-navy-800 tracking-tight">6.1 h</span>
+                            <span class="text-[11px] text-slate-400">Start Time: 08:30 AM</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-brand-soft text-brand-blue">
+                            + 4.1m
+                        </span>
+                    </div>
+
+                    <!-- Weekly Bar Chart (M, T, W, T, F, S, S) -->
+                    <div class="flex items-end justify-between gap-2 h-24 pt-2 border-t border-slate-100">
+                        @{
+                            string[] days = { "M", "T", "W", "T", "F", "S", "S" };
+                            int[] heights = { 65, 85, 45, 90, 75, 10, 10 };
+                            bool[] active = { false, false, false, false, true, false, false };
+                            for (int i = 0; i < 7; i++)
+                            {
+                                <div class="flex flex-col items-center gap-1.5 flex-1">
+                                    <div class="w-2.5 rounded-full transition-all duration-500 @(active[i] ? "bg-brand-blue" : "bg-navy-800")" 
+                                         style="height: @(heights[i])%;"></div>
+                                    <span class="text-[10px] font-bold text-slate-400">@days[i]</span>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <!-- Card 2: Time Tracker (Circular Progress Ring) -->
+                <div class="bg-white rounded-[32px] p-5 shadow-soft-card border border-white/80 flex flex-col items-center justify-between gap-3">
+                    <div class="w-full flex items-center justify-between">
+                        <span class="font-bold text-sm text-navy-800">Time tracker</span>
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                    </div>
+
+                    <!-- Circular Progress Gauge -->
+                    <div class="relative w-32 h-32 flex items-center justify-center">
+                        <svg class="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
+                            <!-- Background Track -->
+                            <circle cx="50" cy="50" r="42" stroke="#E2E8F0" stroke-width="8" fill="none" />
+                            <!-- Active Arc -->
+                            <circle id="timerProgressRing" cx="50" cy="50" r="42" stroke="#1C64F2" stroke-width="8" 
+                                    stroke-dasharray="264" stroke-dashoffset="80" stroke-linecap="round" fill="none" class="transition-all duration-300" />
+                        </svg>
+                        <div class="absolute flex flex-col items-center">
+                            <span id="timerDisplay" class="text-xl font-extrabold text-navy-800">03:45</span>
+                            <span class="text-[9px] font-semibold text-slate-400 tracking-wider uppercase">Active Time</span>
+                        </div>
+                    </div>
+
+                    <!-- Timer Controls (Play, Pause, Stop) -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="startTimer()" title="Mulai Timer" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </button>
+                        <button onclick="pauseTimer()" title="Jeda Timer" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
+                        <button onclick="resetTimer()" title="Reset Timer" class="w-8 h-8 rounded-full bg-navy-800 hover:bg-brand-blue text-white flex items-center justify-center transition shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Bottom Center: Schedule & Agenda - September 2026 -->
+            <div class="bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+                
+                <!-- Schedule Header & Mini Calendar -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold text-sm text-navy-800">Schedule</span>
+                    <span class="text-xs font-bold text-slate-500">September 2026</span>
+                    <button class="text-xs font-semibold text-brand-blue hover:underline">Full Calendar</button>
+                </div>
+
+                <!-- Mini Weekday Selector -->
+                <div class="flex items-center justify-between gap-1 pb-3 border-b border-slate-100">
+                    <div class="flex flex-col items-center py-1.5 px-3 rounded-2xl bg-slate-50 text-slate-500">
+                        <span class="text-[10px] font-medium">Mon</span>
+                        <span class="text-xs font-bold">22</span>
+                    </div>
+                    <div class="flex flex-col items-center py-1.5 px-3 rounded-2xl bg-slate-50 text-slate-500">
+                        <span class="text-[10px] font-medium">Tue</span>
+                        <span class="text-xs font-bold">23</span>
+                    </div>
+                    <!-- Active Day -->
+                    <div class="flex flex-col items-center py-1.5 px-3.5 rounded-2xl bg-navy-800 text-white shadow-soft-pill">
+                        <span class="text-[10px] font-medium">Wed</span>
+                        <span class="text-xs font-bold">24</span>
+                    </div>
+                    <div class="flex flex-col items-center py-1.5 px-3 rounded-2xl bg-slate-50 text-slate-500">
+                        <span class="text-[10px] font-medium">Thu</span>
+                        <span class="text-xs font-bold">25</span>
+                    </div>
+                    <div class="flex flex-col items-center py-1.5 px-3 rounded-2xl bg-slate-50 text-slate-500">
+                        <span class="text-[10px] font-medium">Fri</span>
+                        <span class="text-xs font-bold">26</span>
+                    </div>
+                    <div class="flex flex-col items-center py-1.5 px-3 rounded-2xl bg-slate-50 text-slate-500">
+                        <span class="text-[10px] font-medium">Sat</span>
+                        <span class="text-xs font-bold">27</span>
+                    </div>
+                </div>
+
+                <!-- Timeline Agenda Rows (Direct from Crestio Design) -->
+                <div class="flex flex-col gap-3 text-xs">
+                    
+                    <!-- 8:00 AM -->
+                    <div class="flex items-center gap-4 text-slate-400">
+                        <span class="w-16 font-semibold">8:00 AM</span>
+                        <div class="flex-1 h-[1px] bg-slate-100"></div>
+                        <span class="text-[11px] text-slate-400">Standby / Check-in</span>
+                    </div>
+
+                    <!-- 9:00 AM: Weekly Team Sync -->
+                    <div class="flex items-center gap-4">
+                        <span class="w-16 font-semibold text-navy-800">9:00 AM</span>
+                        <div class="flex-1 bg-slate-50 hover:bg-slate-100 p-2.5 rounded-2xl border border-slate-100 flex items-center justify-between transition">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-navy-800">Weekly Team Sync</span>
+                                <span class="text-[10px] text-slate-500">All management managers</span>
+                            </div>
+                            <!-- Overlapping Avatar Bubbles -->
+                            <div class="flex -space-x-1.5">
+                                <span class="w-6 h-6 rounded-full bg-blue-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white">AC</span>
+                                <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white">HP</span>
+                                <span class="w-6 h-6 rounded-full bg-purple-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white">RW</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 10:00 AM: Product Review Sprint Q3 in Blue Pill Banner -->
+                    <div class="flex items-center gap-4">
+                        <span class="w-16 font-semibold text-navy-800">10:00 AM</span>
+                        <div class="flex-1 bg-brand-blue text-white p-3 rounded-2xl shadow-soft-pill flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="font-bold">Product Review Sprint Q3</span>
+                                <span class="text-[10px] text-blue-100">Enterprise HRIS Module Walkthrough</span>
+                            </div>
+                            <div class="flex -space-x-1.5">
+                                <span class="w-6 h-6 rounded-full bg-white text-navy-800 text-[9px] font-bold flex items-center justify-center border-2 border-brand-blue">NA</span>
+                                <span class="w-6 h-6 rounded-full bg-navy-800 text-white text-[9px] font-bold flex items-center justify-center border-2 border-brand-blue">AC</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 11:00 AM -->
+                    <div class="flex items-center gap-4 text-slate-400">
+                        <span class="w-16 font-semibold">11:00 AM</span>
+                        <div class="flex-1 h-[1px] bg-slate-100"></div>
+                        <span class="text-[11px] text-slate-400">Open slot for approvals</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- COLUMN 3 (RIGHT): ONBOARDING & TASKS LIST  -->
+        <!-- ========================================== -->
+        <div class="lg:col-span-3 flex flex-col gap-5">
+            
+            <!-- Card 1: Onboarding 42% -->
+            <div class="bg-white rounded-[32px] p-5 shadow-soft-card border border-white/80 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-navy-800">Onboarding</span>
+                    <span class="text-xl font-extrabold text-navy-800">@Model.OnboardingPercentage%</span>
+                </div>
+
+                <!-- Segmented Tabs: Today, W4, M1 -->
+                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-full">
+                    <button class="flex-1 py-1.5 text-center text-xs font-bold rounded-full bg-brand-blue text-white shadow-sm">
+                        Today
+                    </button>
+                    <button class="flex-1 py-1.5 text-center text-xs font-semibold rounded-full bg-navy-800 text-white">
+                        W4
+                    </button>
+                    <button class="flex-1 py-1.5 text-center text-xs font-semibold rounded-full text-slate-500 hover:text-navy-800">
+                        M1
+                    </button>
+                </div>
+
+                <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div class="bg-brand-blue h-2 rounded-full transition-all duration-300" style="width: @Model.OnboardingPercentage%"></div>
+                </div>
+            </div>
+
+            <!-- Card 2: Onboarding Task (Deep Navy Container #0F1D33) -->
+            <div class="bg-navy-800 text-white rounded-[32px] p-6 shadow-clay border border-navy-700 flex flex-col gap-4">
+                
+                <div class="flex items-center justify-between border-b border-navy-700/80 pb-3">
+                    <span class="font-extrabold text-sm tracking-wide">Onboarding Task</span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-navy-700 text-blue-200">
+                        @Model.OnboardingTasks.Count(t => t.IsCompleted)/@Model.OnboardingTasks.Count
+                    </span>
+                </div>
+
+                <!-- Checklist Tasks (Interactive) -->
+                <div class="flex flex-col gap-2.5 text-xs">
+                    @foreach (var task in Model.OnboardingTasks)
+                    {
+                        <form method="post" asp-page-handler="ToggleTask" class="inline">
+                            <input type="hidden" name="taskId" value="@task.Id" />
+                            <button type="submit" class="w-full flex items-center gap-3 p-2.5 rounded-2xl @(task.IsCompleted ? "bg-navy-700/50" : "hover:bg-navy-700/30") text-left transition group">
+                                <div class="w-5 h-5 rounded-full @(task.IsCompleted ? "bg-brand-blue text-white" : "border border-slate-500") flex items-center justify-center flex-shrink-0 transition">
+                                    @if (task.IsCompleted)
+                                    {
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                    }
+                                </div>
+                                <div class="flex flex-col flex-1">
+                                    <span class="font-bold @(task.IsCompleted ? "line-through text-slate-300" : "text-white")">@task.Title</span>
+                                    <span class="text-[10px] text-slate-400">@task.DueSubtitle</span>
+                                </div>
+                            </button>
+                        </form>
+                    }
+                </div>
+
+            </div>
+
+            <!-- Pending Approvals Widget -->
+            @if (Model.PendingApprovalsCount > 0)
+            {
+                <div class="bg-amber-50 border border-amber-200 rounded-[28px] p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold">
+                            @Model.PendingApprovalsCount
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-amber-900">Persetujuan Menunggu</span>
+                            <span class="text-[10px] text-amber-700">Tindakan diperlukan</span>
+                        </div>
+                    </div>
+                    <a href="/Approvals" class="px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+                        Tinjau
+                    </a>
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+    // Live Circular Time Tracker Logic
+    let timerSeconds = 13500; // 03:45:00 default
+    let timerInterval = null;
+    let isRunning = false;
+
+    function formatTime(totalSec) {
+        let hrs = Math.floor(totalSec / 3600);
+        let mins = Math.floor((totalSec % 3600) / 60);
+        let secs = totalSec % 60;
+        return (hrs < 10 ? "0" + hrs : hrs) + ":" + (mins < 10 ? "0" + mins : mins);
+    }
+
+    function updateRing() {
+        const ring = document.getElementById("timerProgressRing");
+        if (ring) {
+            // max 8 hours = 28800 sec
+            let pct = Math.min(1, timerSeconds / 28800);
+            let offset = 264 - (264 * pct);
+            ring.style.strokeDashoffset = offset;
+        }
+    }
+
+    function startTimer() {
+        if (!isRunning) {
+            isRunning = true;
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                document.getElementById("timerDisplay").innerText = formatTime(timerSeconds);
+                updateRing();
+            }, 1000);
+        }
+    }
+
+    function pauseTimer() {
+        isRunning = false;
+        clearInterval(timerInterval);
+    }
+
+    function resetTimer() {
+        pauseTimer();
+        timerSeconds = 0;
+        document.getElementById("timerDisplay").innerText = "00:00";
+        updateRing();
+    }
+
+    // Geolocation & Clock In
+    function doClockIn() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => submitAttendanceClockIn(pos.coords.latitude, pos.coords.longitude),
+                (err) => {
+                    // Fallback to Sudirman HQ coordinate simulation
+                    submitAttendanceClockIn(-6.21462, 106.81832);
+                }
+            );
+        } else {
+            submitAttendanceClockIn(-6.21462, 106.81832);
+        }
+    }
+
+    async function submitAttendanceClockIn(lat, lng) {
+        try {
+            const res = await fetch('/api/attendanceapi/clock-in', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ latitude: lat, longitude: lng, isWfh: false })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                location.reload();
+            }
+        } catch (e) {
+            alert("Gagal melakukan Clock In: " + e.message);
+        }
+    }
+
+    async function doClockOut() {
+        try {
+            const res = await fetch('/api/attendanceapi/clock-out', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ latitude: -6.21462, longitude: 106.81832 })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                location.reload();
+            }
+        } catch (e) {
+            alert("Gagal melakukan Clock Out: " + e.message);
+        }
+    }
+</script>
+}

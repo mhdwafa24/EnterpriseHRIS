@@ -1,0 +1,115 @@
+@page
+@model EnterpriseHRIS.Pages.Overtime.IndexModel
+@{
+    ViewData["Title"] = "Manajemen & Kalkulator Lembur (Overtime)";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Manajemen & Kalkulasi Lembur (Overtime)</h1>
+            <p class="text-xs text-slate-500 mt-1">Perhitungan otomatis lembur hari kerja & hari libur sesuai regulasi Kepmenaker No. 102/2004.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-navy-800 border border-white shadow-soft-pill">
+                Upah Sejam Lembur: Rp @Model.CurrentHourlyRate.ToString("N0")
+            </span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- Layout Grid: Form Submit & History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Form Pengajuan Lembur (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Pengajuan Rencana Lembur</h3>
+
+            <form method="post" asp-page-handler="SubmitOvertime" class="flex flex-col gap-3 text-xs">
+                
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Tanggal Lembur</label>
+                    <input type="date" asp-for="OvertimeDate" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Mulai (WIB)</label>
+                        <input type="time" asp-for="StartTime" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-bold text-slate-700">Selesai (WIB)</label>
+                        <input type="time" asp-for="EndTime" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required />
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-100">
+                    <input type="checkbox" asp-for="IsHoliday" id="chkHoliday" class="rounded text-brand-blue" />
+                    <label for="chkHoliday" class="font-bold text-slate-700 cursor-pointer">Lembur pada Hari Libur Resmi / Weekend</label>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-bold text-slate-700">Deskripsi Tugas yang Dikerjakan</label>
+                    <textarea asp-for="TaskDescription" rows="3" placeholder="Rincian pekerjaan mendesak..." class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-medium" required></textarea>
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-brand-blue hover:bg-brand-hover text-white font-bold text-xs shadow-md transition">
+                    Submit Rencana Lembur
+                </button>
+            </form>
+        </div>
+
+        <!-- Tabel Riwayat Lembur (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Riwayat Lembur Anda</h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-3 px-3">No. SPKL</th>
+                            <th class="py-3 px-3">Tanggal</th>
+                            <th class="py-3 px-3">Durasi Rencana</th>
+                            <th class="py-3 px-3">Tipe Hari</th>
+                            <th class="py-3 px-3">Estimasi Lembur</th>
+                            <th class="py-3 px-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var o in Model.OvertimeRequests)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">@o.RequestNumber</td>
+                                <td class="py-3 px-3 font-medium text-slate-700">@o.OvertimeDate.ToString("dd MMM yyyy")</td>
+                                <td class="py-3 px-3 font-bold text-navy-800">@o.PlanHours Jam</td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold @(o.IsHoliday ? "bg-purple-100 text-purple-700" : "bg-blue-50 text-blue-700")">
+                                        @(o.IsHoliday ? "Hari Libur" : "Hari Kerja")
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 font-extrabold text-emerald-700">
+                                    Rp @o.CalculatedAmount.ToString("N0")
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(o.Status == ApprovalStatus.Approved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
+                                        @o.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>

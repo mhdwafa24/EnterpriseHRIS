@@ -1,0 +1,332 @@
+@page
+@model EnterpriseHRIS.Pages.Payroll.IndexModel
+@{
+    ViewData["Title"] = "Penggajian Indonesia & PPh 21 TER (Payroll Engine)";
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-navy-800 tracking-tight">Indonesian Payroll Engine & PPh 21 TER</h1>
+            <p class="text-xs text-slate-500 mt-1">Perhitungan otomatis gaji, lembur, BPJS Kesehatan & Ketenagakerjaan, serta pajak PPh 21 TER (PP 58/2023).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-navy-800 border border-white shadow-soft-pill">
+                Periode Aktif: @(Model.ActivePeriod?.Name ?? "Oktober 2026")
+            </span>
+            @if (Model.Role == UserRoleType.AdminHrd || Model.Role == UserRoleType.SuperAdmin || Model.Role == UserRoleType.Direksi)
+            {
+                <form method="post" asp-page-handler="ProcessAllPayroll" class="inline">
+                    <button type="submit" class="px-4 py-2 rounded-full text-xs font-bold bg-brand-blue text-white shadow-sm hover:bg-brand-hover transition">
+                        ⚡ Hitung Payroll
+                    </button>
+                </form>
+                <a href="/Payroll?handler=ExportBca" class="px-3.5 py-2 rounded-full text-xs font-bold bg-white hover:bg-slate-50 text-navy-800 border border-slate-200 shadow-soft-pill transition">
+                    💳 Export BCA
+                </a>
+                <a href="/Payroll?handler=ExportMandiri" class="px-3.5 py-2 rounded-full text-xs font-bold bg-white hover:bg-slate-50 text-navy-800 border border-slate-200 shadow-soft-pill transition">
+                    🏦 Export Mandiri
+                </a>
+                <a href="/Payroll?handler=ExportSummary" class="px-3.5 py-2 rounded-full text-xs font-bold bg-navy-800 hover:bg-navy-900 text-white shadow-soft-pill transition">
+                    📊 Unduh Excel/CSV
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="p-4 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+            @Model.AlertMessage
+        </div>
+    }
+
+    <!-- Personal Payslip Digital Card (ESS View) -->
+    @if (Model.PersonalPayslip != null)
+    {
+        <div id="printable-payslip" class="bg-white rounded-[32px] p-6 md:p-8 shadow-soft-card border border-white/80 flex flex-col gap-6">
+            
+            <!-- Official Corporate Letterhead (Kop Surat Resmi) -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between border-b-2 border-navy-800 pb-4 gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-navy-800 text-white flex items-center justify-center font-black text-2xl shadow-md flex-shrink-0">
+                        EH
+                    </div>
+                    <div>
+                        <div class="text-xs font-black uppercase tracking-widest text-brand-blue">PT ENTERPRISE INTEGRATED HUMAN CAPITAL</div>
+                        <h2 class="text-xl md:text-2xl font-black text-navy-800 tracking-tight">BUKTI PEMBAYARAN GAJI (PAYSLIP)</h2>
+                        <p class="text-[11px] text-slate-500">Sudirman Sahid Tower Lt. 28, Jl. Jend. Sudirman Kav. 86, Jakarta Pusat 10220 • NPWP: 01.345.678.9-021.000</p>
+                    </div>
+                </div>
+                <div class="flex flex-col md:items-end justify-center print:hidden">
+                    <div class="flex items-center gap-2">
+                        <button onclick="window.print()" class="px-4 py-2 rounded-2xl text-xs font-bold bg-navy-800 hover:bg-brand-blue text-white shadow-soft-pill transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                            Cetak / Simpan PDF
+                        </button>
+                    </div>
+                    <span class="text-[10px] text-slate-400 mt-1">Dicetak: @DateTime.Now.ToString("dd MMMM yyyy HH:mm") WIB</span>
+                </div>
+            </div>
+
+            <!-- Payslip Header Metadata -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Nomor Slip Dokumen</span>
+                    <strong class="font-mono text-navy-800">SLIP/@Model.ActivePeriod?.PeriodCode/@Model.PersonalPayslip.Employee.Nik</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Periode Penggajian</span>
+                    <strong class="text-navy-800">@(Model.ActivePeriod?.Name ?? "Oktober 2026")</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Tanggal Pembayaran</span>
+                    <strong class="text-navy-800">@Model.ActivePeriod?.PaymentDate.ToString("dd MMMM yyyy")</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Klasifikasi Dokumen</span>
+                    <strong class="text-rose-600 font-bold uppercase tracking-wider text-[11px]">SANGAT RAHASIA (CONFIDENTIAL)</strong>
+                </div>
+            </div>
+
+            <!-- Employee & PTKP Details -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Nama Pegawai</span>
+                    <div class="font-bold text-navy-800 text-sm">@Model.PersonalPayslip.Employee.FullName</div>
+                    <div class="text-[11px] text-slate-500 font-mono">NIK: @Model.PersonalPayslip.Employee.Nik</div>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Jabatan & Departemen</span>
+                    <div class="font-bold text-navy-800">@Model.PersonalPayslip.Employee.Position?.Title</div>
+                    <div class="text-[11px] text-slate-500">@Model.PersonalPayslip.Employee.Department?.Name</div>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Status Pajak & PTKP</span>
+                    <div class="font-bold text-brand-blue">@Model.PersonalPayslip.Employee.TaxStatusPtkp</div>
+                    <div class="text-[11px] text-slate-500">Tarif Efektif TER: <strong>@Model.PersonalPayslip.Pph21Rate%</strong></div>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Kanal Rekening Transfer</span>
+                    <div class="font-bold text-navy-800">@Model.PersonalPayslip.Employee.BankName</div>
+                    <div class="text-[11px] font-mono text-slate-600">@Model.PersonalPayslip.Employee.BankAccountNumber</div>
+                </div>
+            </div>
+
+            <!-- 2 Column Breakdown: Earnings vs Deductions -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                
+                <!-- Column 1: Pendapatan -->
+                <div class="flex flex-col gap-2 bg-white rounded-2xl border border-slate-200 p-4">
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <span class="font-extrabold text-navy-800 text-sm uppercase tracking-wide">A. Komponen Pendapatan (Earnings)</span>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Kredit</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">Gaji Pokok:</span>
+                        <strong class="text-navy-800">Rp @Model.PersonalPayslip.BasicSalary.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">Tunjangan Jabatan:</span>
+                        <strong class="text-navy-800">Rp @Model.PersonalPayslip.PositionAllowance.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">Tunjangan Transportasi:</span>
+                        <strong class="text-navy-800">Rp @Model.PersonalPayslip.TransportAllowance.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">Tunjangan Makan:</span>
+                        <strong class="text-navy-800">Rp @Model.PersonalPayslip.MealAllowance.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">Kompensasi Lembur Terverifikasi:</span>
+                        <strong class="text-emerald-700 font-bold">Rp @Model.PersonalPayslip.OvertimePay.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between pt-2.5 text-sm font-black text-navy-800 bg-sky-50/70 p-2.5 rounded-xl mt-2 border border-sky-100">
+                        <span>Total Penghasilan Bruto:</span>
+                        <span>Rp @Model.PersonalPayslip.GrossIncome.ToString("N0")</span>
+                    </div>
+                </div>
+
+                <!-- Column 2: Potongan -->
+                <div class="flex flex-col gap-2 bg-white rounded-2xl border border-slate-200 p-4">
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <span class="font-extrabold text-navy-800 text-sm uppercase tracking-wide">B. Potongan Wajib (Deductions)</span>
+                        <span class="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">Debet</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">PPh 21 TER (Tarif Efektif @Model.PersonalPayslip.Pph21Rate%):</span>
+                        <strong class="text-rose-600">Rp @Model.PersonalPayslip.Pph21Amount.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">BPJS Kesehatan (1% Pekerja):</span>
+                        <strong class="text-rose-600">Rp @Model.PersonalPayslip.BpjsKesehatanEmployee.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">BPJS TK — JHT (2% Pekerja):</span>
+                        <strong class="text-rose-600">Rp @Model.PersonalPayslip.BpjsTkJhtEmployee.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">BPJS TK — JP (1% Pekerja):</span>
+                        <strong class="text-rose-600">Rp @Model.PersonalPayslip.BpjsTkJpEmployee.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-50">
+                        <span class="text-slate-600">Cicilan Kasbon / Pinjaman Karyawan:</span>
+                        <strong class="text-rose-600">Rp @Model.PersonalPayslip.LoanDeduction.ToString("N0")</strong>
+                    </div>
+                    <div class="flex justify-between pt-2.5 text-sm font-black text-rose-700 bg-rose-50/70 p-2.5 rounded-xl mt-2 border border-rose-100">
+                        <span>Total Seluruh Potongan:</span>
+                        <span>Rp @Model.PersonalPayslip.TotalDeductions.ToString("N0")</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Net Take Home Pay Highlight -->
+            <div class="bg-gradient-to-r from-navy-800 to-navy-900 text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg border border-navy-700">
+                <div>
+                    <span class="text-xs uppercase font-extrabold tracking-widest text-sky-300">Gaji Bersih Diterima (Net Take Home Pay)</span>
+                    <div class="text-3xl md:text-4xl font-black mt-1">Rp @Model.PersonalPayslip.NetTakeHomePay.ToString("N0")</div>
+                    <div class="text-xs text-slate-300 italic mt-1.5">
+                        Terbilang: <span class="font-bold underline text-white"># @IndexModel.ToTerbilang(Model.PersonalPayslip.NetTakeHomePay) #</span>
+                    </div>
+                </div>
+                <div class="flex flex-col md:items-end gap-1">
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-black bg-emerald-500 text-white shadow-sm inline-flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        STATUS: SIAP DITRANSFER
+                    </span>
+                    <span class="text-[11px] text-sky-200">Metode: Direct Bank Transfer (BCA/Mandiri)</span>
+                </div>
+            </div>
+
+            <!-- Digital Security Stamp & Signatures Box -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200 text-xs">
+                
+                <!-- QR Code & Digital Signature Verification -->
+                <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <div class="w-16 h-16 bg-white border border-slate-300 rounded-xl p-1 flex-shrink-0 flex items-center justify-center">
+                        <svg class="w-full h-full text-navy-800" viewBox="0 0 100 100" fill="currentColor">
+                            <rect x="5" y="5" width="25" height="25" fill="none" stroke="currentColor" stroke-width="6"/>
+                            <rect x="12" y="12" width="11" height="11"/>
+                            <rect x="70" y="5" width="25" height="25" fill="none" stroke="currentColor" stroke-width="6"/>
+                            <rect x="77" y="12" width="11" height="11"/>
+                            <rect x="5" y="70" width="25" height="25" fill="none" stroke="currentColor" stroke-width="6"/>
+                            <rect x="12" y="77" width="11" height="11"/>
+                            <rect x="35" y="10" width="8" height="8"/>
+                            <rect x="48" y="10" width="8" height="8"/>
+                            <rect x="35" y="25" width="15" height="8"/>
+                            <rect x="40" y="40" width="20" height="20"/>
+                            <rect x="70" y="40" width="8" height="15"/>
+                            <rect x="10" y="45" width="15" height="8"/>
+                            <rect x="75" y="75" width="15" height="15"/>
+                            <rect x="45" y="75" width="12" height="8"/>
+                        </svg>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black uppercase text-brand-blue tracking-wide">VERIFIKASI KEASLIAN DIGITAL</span>
+                        <span class="text-[11px] font-bold text-navy-800">Enterprise HCM Hash Sign</span>
+                        <span class="text-[9px] font-mono text-slate-400 truncate max-w-[170px]">SHA256: 7f8a9b2c3d4e5f6a1b0c9e8d7c6b5a4</span>
+                        <span class="text-[9px] text-emerald-600 font-bold mt-0.5">✓ Terverifikasi Asli Sistem</span>
+                    </div>
+                </div>
+
+                <!-- Signatory 1: Human Capital & Finance -->
+                <div class="flex flex-col justify-between text-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase">Disahkan Oleh Management</span>
+                    <div class="py-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-brand-blue border border-blue-200">
+                            DIGITALLY SIGNED
+                        </span>
+                        <div class="font-extrabold text-navy-800 text-xs mt-1">Bambang S. / Hendra HRD</div>
+                        <div class="text-[10px] text-slate-500">Direktorat Keuangan & SDM</div>
+                    </div>
+                    <span class="text-[9px] text-slate-400">PT Enterprise Integrated HC</span>
+                </div>
+
+                <!-- Signatory 2: Penerima -->
+                <div class="flex flex-col justify-between text-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase">Diterima Oleh Karyawan</span>
+                    <div class="py-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            CONFIRMED ESS
+                        </span>
+                        <div class="font-extrabold text-navy-800 text-xs mt-1">@Model.PersonalPayslip.Employee.FullName</div>
+                        <div class="text-[10px] text-slate-500">NIK: @Model.PersonalPayslip.Employee.Nik</div>
+                    </div>
+                    <span class="text-[9px] text-slate-400">Tanda Tangan Elektronik Sah</span>
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+    <style>
+        @@media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            header, nav, footer, .print\:hidden, aside, button {
+                display: none !important;
+            }
+            #printable-payslip {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                border-radius: 0 !important;
+                padding: 1.5cm !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+
+    <!-- Admin / HRD Full Table View -->
+    @if (Model.Calculations.Any())
+    {
+        <div class="bg-white rounded-[32px] p-6 shadow-soft-card border border-white/80 flex flex-col gap-4">
+            <h3 class="font-extrabold text-navy-800 text-base">Rekapitulasi Penggajian Seluruh Karyawan</h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
+                            <th class="py-3 px-3">Pegawai</th>
+                            <th class="py-3 px-3">Gaji Pokok</th>
+                            <th class="py-3 px-3">Lembur</th>
+                            <th class="py-3 px-3">Penghasilan Bruto</th>
+                            <th class="py-3 px-3">PPh 21 TER</th>
+                            <th class="py-3 px-3">BPJS Kes & TK</th>
+                            <th class="py-3 px-3">Take Home Pay</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var c in Model.Calculations)
+                        {
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="py-3 px-3 font-bold text-navy-800">
+                                    @c.Employee.FullName
+                                    <div class="text-[10px] text-slate-400 font-normal">@c.Employee.Nik - @c.Employee.Department?.Name</div>
+                                </td>
+                                <td class="py-3 px-3 font-semibold text-slate-700">Rp @c.BasicSalary.ToString("N0")</td>
+                                <td class="py-3 px-3 font-semibold text-emerald-700">Rp @c.OvertimePay.ToString("N0")</td>
+                                <td class="py-3 px-3 font-bold text-navy-800">Rp @c.GrossIncome.ToString("N0")</td>
+                                <td class="py-3 px-3 font-bold text-rose-600">Rp @c.Pph21Amount.ToString("N0") (@c.Pph21Rate%)</td>
+                                <td class="py-3 px-3 font-medium text-slate-600">
+                                    Rp @((c.BpjsKesehatanEmployee + c.BpjsTkJhtEmployee + c.BpjsTkJpEmployee).ToString("N0"))
+                                </td>
+                                <td class="py-3 px-3 font-black text-brand-blue text-sm">
+                                    Rp @c.NetTakeHomePay.ToString("N0")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+</div>
